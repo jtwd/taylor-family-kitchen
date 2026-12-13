@@ -79,34 +79,39 @@ You do not need a Supabase Auth setup or a storage bucket. Magic links are sent 
 
 ### Supabase
 
-Create a project. In **Project Settings → Database**, copy the URI. The session pooler (port 5432) or the direct connection both work. If you use the transaction pooler (port 6543), prepared statements are disabled automatically.
+Project ref `qjpjabqdhywrfdaggwxx` in `eu-west-2`. The deploy machine applies SQL through the Supabase management API. It does not open a direct Postgres connection, and the running app does not need `DIRECT_URL`.
 
-In the SQL editor you do not need to paste the migration by hand if you run it from your machine:
+`npm run export:sql` writes `deploy/supabase-setup.sql` (or `deploy/supabase-setup-01.sql` onwards if the file would pass 900 KB). The file creates the schema, including the Better Auth tables, and inserts the 14 recipes, their photos, the orzo ratings, the week of 14 December 2026, and the family list. Emails are the placeholders `{{JAMES_EMAIL}}`, `{{CARLA_EMAIL}}` and `{{EDWARD_EMAIL}}`. Replace those three strings with the real addresses, then apply the files in name order with `apply_migration` or `execute_sql`. Running it again is safe.
 
-```bash
-DATABASE_URL="postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:5432/postgres?sslmode=require" npm run migrate
-DATABASE_URL="…" JAMES_EMAIL=… CARLA_EMAIL=… EDWARD_EMAIL=… npm run seed
-```
-
-Set the real email addresses before this seed. The app connects as the database owner. Row level security is enabled and there are no policies for the public Data API, so the anon key cannot read the tables. Do not put `DATABASE_URL` in a `NEXT_PUBLIC_` variable.
+The app connects as the database owner through the transaction pooler. Row level security is enabled and there are no policies for the Data API, so the anon key cannot read the tables. Do not put `DATABASE_URL` in a `NEXT_PUBLIC_` variable.
 
 ### Vercel
 
-Import the git repository. Framework preset: Next.js. Then set, for **Production**:
+Import the git repository on the Hobby plan.
 
-| Variable | Value |
+| Setting | Value |
 |---|---|
-| `DATABASE_URL` | The Supabase URI, with `sslmode=require` |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | `https://your-app.vercel.app` |
-| `JAMES_EMAIL`, `CARLA_EMAIL`, `EDWARD_EMAIL` | The real addresses |
-| `CHEF_API_KEY` | `openssl rand -hex 32` |
-| `RESEND_API_KEY` | From Resend |
-| `RESEND_FROM` | A sender Resend has verified, for example `Taylor meals <meals@yourdomain.com>` |
+| Framework preset | Next.js |
+| Root directory | repository root |
+| Install command | `npm install` |
+| Build command | `npm run build` |
+| Output directory | leave empty (Next.js default) |
+| Node.js version | 22.x |
 
-Leave `BETTER_AUTH_URL` unset on Preview. Leave `MAGIC_LINK_DEV_PREVIEW` unset everywhere except your own computer.
+Production environment variables:
 
-Resend's free plan needs a verified domain, or you can use their onboarding sender while you test. The sign-in link expires after 15 minutes.
+| Variable | Format |
+|---|---|
+| `DATABASE_URL` | `postgresql://postgres.qjpjabqdhywrfdaggwxx:PASSWORD@HOST:6543/postgres?sslmode=require` — the transaction pooler URI from Project Settings → Database. User is `postgres.qjpjabqdhywrfdaggwxx`, port is `6543`, database is `postgres`, and `sslmode=require` is required. Copy `HOST` from that URI (`aws-0-eu-west-2.pooler.supabase.com` or `aws-1-…`). Percent-encode any reserved characters in the password. |
+| `BETTER_AUTH_SECRET` | Output of `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | `https://<project>.vercel.app` with no trailing path. Leave unset on Preview. |
+| `CHEF_API_KEY` | Output of `openssl rand -hex 32` |
+| `RESEND_API_KEY` | `re_…` from Resend |
+| `RESEND_FROM` | `Taylor Kitchen <onboarding@resend.dev>` until a domain is verified |
+
+`JAMES_EMAIL`, `CARLA_EMAIL` and `EDWARD_EMAIL` are not read by the running app. They belong in the SQL file, not on Vercel. Leave `MAGIC_LINK_DEV_PREVIEW` unset. The sign-in page only shows a link when that variable is exactly `true`.
+
+Prepared statements are disabled when `DATABASE_URL` uses port 6543, which is what the transaction pooler requires. `onboarding@resend.dev` only delivers to the Resend account owner. If Resend refuses the message, the sign-in page shows Resend's reason instead of failing with an empty error. The link expires after 15 minutes.
 
 ## Recipes
 

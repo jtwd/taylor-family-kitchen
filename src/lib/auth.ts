@@ -71,22 +71,30 @@ export const auth = betterAuth({
           });
         }
         if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
-          const response = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-              "content-type": "application/json",
-            },
-            body: JSON.stringify({
-              from: process.env.RESEND_FROM,
-              to: email,
-              subject: "Your Taylor meals sign-in link",
-              text: `Hello ${row.name},\n\nSign in to Taylor meals:\n${url}\n\nThis link expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
-            }),
-          });
-          if (!response.ok) {
+          let response: Response;
+          try {
+            response = await fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: {
+                authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({
+                from: process.env.RESEND_FROM,
+                to: email,
+                subject: "Your Taylor meals sign-in link",
+                text: `Hello ${row.name},\n\nSign in to Taylor meals:\n${url}\n\nThis link expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
+              }),
+            });
+          } catch {
             throw new APIError("INTERNAL_SERVER_ERROR", {
-              message: "The sign-in email could not be sent.",
+              message: "The sign-in email could not be sent. Resend did not respond.",
+            });
+          }
+          if (!response.ok) {
+            const detail = await resendError(response);
+            throw new APIError("BAD_REQUEST", {
+              message: `The sign-in email could not be sent. ${detail}`,
             });
           }
           return;
@@ -105,6 +113,16 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 });
+
+async function resendError(response: Response) {
+  try {
+    const body = (await response.json()) as { message?: string };
+    if (body.message) return body.message;
+  } catch {
+    /* The body was not JSON. */
+  }
+  return `Resend returned ${response.status}. With Taylor Kitchen <onboarding@resend.dev>, mail is only delivered to the Resend account owner until a domain is verified.`;
+}
 
 export async function devSignInLink(email: string) {
   if (!previewEnabled()) return null;

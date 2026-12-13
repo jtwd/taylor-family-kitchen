@@ -18,7 +18,7 @@ export default async function SignInPage({
         <h1>Taylor meals</h1>
         <p className="muted">Sign in with the email James has allowed. There is no password.</p>
         {params.error ? <p className="error">That sign-in link didn't work. Ask for a new one.</p> : null}
-        <SignInForm />
+        <SignInForm allowPreview={process.env.MAGIC_LINK_DEV_PREVIEW === "true"} />
       </div>
     </main>
   );

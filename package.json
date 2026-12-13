@@ -2,12 +2,16 @@
   "name": "taylor-meals",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
+    "export:sql": "tsx scripts/export-sql.ts",
     "typecheck": "tsc --noEmit",
     "check:permissions": "tsx scripts/permissions-check.ts",
     "screenshots": "tsx scripts/screenshots.ts"

@@ -16,9 +16,10 @@ async function post(url: string, body?: unknown, method = "POST") {
   return data;
 }
 
-export function SignInForm() {
+export function SignInForm({ allowPreview = false }: { allowPreview?: boolean }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [tone, setTone] = useState<"ok" | "error">("ok");
   const [link, setLink] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -28,6 +29,7 @@ export function SignInForm() {
         event.preventDefault();
         setPending(true);
         setMessage("");
+        setTone("ok");
         setLink(null);
         const result = await authClient.signIn.magicLink({
           email,
@@ -36,16 +38,19 @@ export function SignInForm() {
         });
         setPending(false);
         if (result.error) {
+          setTone("error");
           setMessage(result.error.message || "That email isn't on the family list.");
           return;
         }
-        const preview = await fetch(`/api/dev/sign-in-link?email=${encodeURIComponent(email)}`);
-        if (preview.ok) {
-          const data = (await preview.json()) as { url?: string };
-          if (data.url) {
-            setLink(data.url);
-            setMessage("Local sign-in is on, so the link is here as well as in the server log.");
-            return;
+        if (allowPreview) {
+          const preview = await fetch(`/api/dev/sign-in-link?email=${encodeURIComponent(email)}`);
+          if (preview.ok) {
+            const data = (await preview.json()) as { url?: string };
+            if (data.url) {
+              setLink(data.url);
+              setMessage("Local sign-in is on, so the link is here as well as in the server log.");
+              return;
+            }
           }
         }
         setMessage("Check your email for the sign-in link. It expires in 15 minutes.");
@@ -65,7 +70,7 @@ export function SignInForm() {
       <button className="primary" type="submit" disabled={pending}>
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>
-      {message ? <p className={link ? "muted" : "error"}>{message}</p> : null}
+      {message ? <p className={tone === "error" ? "error" : "muted"}>{message}</p> : null}
       {link ? (
         <p>
           <a className="primary" href={link}>
