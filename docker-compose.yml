@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: meal
+      POSTGRES_PASSWORD: meal
+      POSTGRES_DB: taylor_meals
+    ports:
+      - "5432:5432"
+    volumes:
+      - taylor_meals:/var/lib/postgresql/data
+
+volumes:
+  taylor_meals:
