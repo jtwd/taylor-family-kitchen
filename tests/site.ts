@@ -44,7 +44,9 @@ export async function withTestSite(run: (base: string, chefKey: string) => Promi
   const pwFile = join(directory, "pw");
   const secret = () => randomBytes(32).toString("hex");
   const password = secret();
-  const dbPort = await unusedPort();
+  // Exercise the deployed driver settings without connecting to a remote database.
+  const pooled = process.env.TEST_TRANSACTION_POOL === "1";
+  const dbPort = await unusedPort(pooled ? 6543 : 0);
   const pgArgs = ["-D", data, "-w"];
   let started = false;
   let server: ChildProcess | undefined;
@@ -70,6 +72,7 @@ export async function withTestSite(run: (base: string, chefKey: string) => Promi
     const base = `http://${loopback}:${port}`;
     const env = {
       ...process.env,
+      ...(pooled ? { VERCEL: "1" } : {}),
       NEXT_TELEMETRY_DISABLED: "1",
       DATABASE_URL: `postgres://tester:${password}@${loopback}:${dbPort}/postgres`,
       BETTER_AUTH_SECRET: secret(), CHEF_API_KEY: secret(),

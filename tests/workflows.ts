@@ -111,9 +111,20 @@ async function shopping(page: Page) {
 }
 
 async function library(page: Page) {
-  await page.locator(".sections").getByRole("link", { name: "Recipes" }).click();
-  await heading(page, "Recipe library").waitFor();
-  assert.equal(await page.locator(".recipe-card").count(), 14);
+  // A streamed response can send 200 and then stall on its database reads.
+  const list = await page.context().newPage();
+  try {
+    await Promise.all([
+      page.locator(".sections").getByRole("link", { name: "Recipes" }).click(),
+      list.goto("/recipes?layout=list"),
+    ]);
+    await heading(page, "Recipe library").waitFor();
+    assert.equal(await page.locator(".recipe-grid .recipe-card").count(), 14);
+    assert.equal(await list.locator(".recipe-list .recipe-card").count(), 14);
+    await page.locator(".recipe-card img").first().evaluate(image => (image as HTMLImageElement).decode());
+  } finally {
+    await list.close();
+  }
   await page.getByRole("searchbox").fill("no such recipe");
   await page.keyboard.press("Enter");
   await heading(page, "No matching recipes").waitFor();

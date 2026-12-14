@@ -87,6 +87,8 @@ npm run check:keyboard
 
 These checks start fresh local databases and use example accounts. The original `npm run check:permissions` command still targets a running app and writes test data. Only use it against a disposable instance. See the [verification guide](docs/verification.md) for browser options and screenshot capture.
 
+Run `TEST_TRANSACTION_POOL=1 npm run check:ui` to exercise the Vercel database settings. This needs a free local port 6543. It starts an isolated PostgreSQL instance there and checks simultaneous grid and list views in two signed-in tabs. It exercises the driver settings locally without contacting Supabase.
+
 ## Deploy on the free tiers
 
 The app is a Next.js server. It talks to Postgres with the `DATABASE_URL` connection string. It does not use the Supabase client in the browser, and it does not need a storage bucket: photos are stored in Postgres, which is enough for a family library on the free database allowance.
@@ -134,7 +136,9 @@ Configure these environment variables for production.
 
 `JAMES_EMAIL`, `CARLA_EMAIL` and `EDWARD_EMAIL` are not read by the running app. They belong in the SQL file, not on Vercel. Leave `MAGIC_LINK_DEV_PREVIEW` unset. The sign-in page only shows a link when that variable is exactly `true`.
 
-Prepared statements are disabled when `DATABASE_URL` uses port 6543, which is what the transaction pooler requires. `onboarding@resend.dev` only delivers to the Resend account owner. If Resend refuses the message, the sign-in page shows Resend's reason instead of failing with an empty error. The link expires after 15 minutes.
+With the transaction pooler on port 6543, Postgres.js 4 sends one query at a time per connection and limits query waits to 20 seconds. The connection limit alone still allows several queries to be in flight on a single socket, which can stall the recipe library and subsequent page loads. Keep prepared statements and automatic type discovery disabled for this pooler.
+
+`onboarding@resend.dev` only delivers to the Resend account owner. If Resend refuses the message, the sign-in page shows Resend's reason instead of failing with an empty error. The link expires after 15 minutes.
 
 ## Recipes
 
