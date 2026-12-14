@@ -14,7 +14,8 @@ export type Action =
   | "createPlan"
   | "decideTweak"
   | "tickGrocery"
-  | "manageAllowlist";
+  | "manageAllowlist"
+  | "manageGoals";
 
 const ADULT: Action[] = [
   "view",
@@ -34,6 +35,7 @@ const OWNER_ONLY: Action[] = [
   "approvePlan",
   "reopenPlan",
   "manageAllowlist",
+  "manageGoals",
 ];
 
 export function can(role: Role, action: Action): boolean {

@@ -19,6 +19,7 @@ import {
   resolveSuggestion,
   saveAllowlist,
   saveMedia,
+  saveNutritionGoals,
   setGroceryCheck,
   setRating,
   setTweak,
@@ -116,6 +117,20 @@ async function go(request: Request, context: Ctx, method: string) {
     const planId = num(body.planId);
     if (planId == null || typeof body.itemKey !== "string") throw new HttpError(400, "Which item?");
     await setGroceryCheck(actor, planId, body.itemKey, Boolean(body.checked));
+    return NextResponse.json({ ok: true });
+  }
+  if (method === "POST" && path[0] === "goals" && path.length === 1) {
+    const body = await readJson(request);
+    await saveNutritionGoals(actor, {
+      userId: String(body.userId ?? ""),
+      kcal: num(body.kcal),
+      proteinG: num(body.proteinG),
+      carbsG: num(body.carbsG),
+      fatG: num(body.fatG),
+      fibreG: num(body.fibreG),
+      sugarsG: num(body.sugarsG),
+      saltG: num(body.saltG),
+    });
     return NextResponse.json({ ok: true });
   }
   if (method === "POST" && path[0] === "allowlist") {

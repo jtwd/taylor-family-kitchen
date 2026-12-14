@@ -230,7 +230,7 @@ on conflict (id) do update set recipe_id = excluded.recipe_id, media_id = exclud
   ${sqlString(slot.notes)}, ${sqlInt(slot.kcal)}, ${sqlInt(slot.proteinG)}, ${sqlInt(slot.minutes)},
   ${sqlBool(Boolean(slot.edwardAtSchool))}, ${sqlBool(Boolean(slot.carlaPreppedNightBefore))},
   ${mediaId ?? "null"}, ${sqlString(slot.photoCredit)}
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -251,6 +251,8 @@ overriding system value
 values (${index + 1}, 1, ${sqlString(body)}, 'pending', null, null, ${index})
 on conflict (id) do update set body = excluded.body, position = excluded.position;`);
   });
+
+  statements.push(readFileSync("src/db/sql/0002_person_meals.sql", "utf8").trim());
 
   statements.push(`select setval(pg_get_serial_sequence('media', 'id'), (select max(id) from media));
 select setval(pg_get_serial_sequence('recipes', 'id'), (select max(id) from recipes));
