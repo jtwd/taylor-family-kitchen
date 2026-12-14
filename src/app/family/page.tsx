@@ -9,7 +9,7 @@ export default async function FamilyPage() {
   if (actor.role !== "owner") redirect("/");
   const people = await listAllowlist();
   return (
-    <main>
+    <>
       <h1 className="display" style={{ fontSize: "2.4rem" }}>
         Family
       </h1>
@@ -26,6 +26,6 @@ export default async function FamilyPage() {
       ))}
       <h2>Invite someone</h2>
       <AllowlistForm />
-    </main>
+    </>
   );
 }

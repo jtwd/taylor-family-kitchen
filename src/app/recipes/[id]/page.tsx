@@ -20,7 +20,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const { recipe, images, ratings, people } = data;
   const mine = ratings.find((rating) => actor.kind === "user" && rating.userId === actor.id);
   return (
-    <main>
+    <>
       <article className="recipe-hero">
         {images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -112,7 +112,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       {recipe.status !== "proposed" && actor.kind === "user" ? (
         <RatingButtons recipeId={recipe.id} score={mine?.score ?? null} />
       ) : null}
-    </main>
+    </>
   );
 }
 

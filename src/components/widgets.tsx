@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "@/lib/auth-client";
 import { SCORE_LABEL } from "@/lib/types";
 
 async function post(url: string, body?: unknown, method = "POST") {
@@ -14,72 +13,6 @@ async function post(url: string, body?: unknown, method = "POST") {
   const data = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) throw new Error(data.error || "That didn't work.");
   return data;
-}
-
-export function SignInForm({ allowPreview = false }: { allowPreview?: boolean }) {
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [tone, setTone] = useState<"ok" | "error">("ok");
-  const [link, setLink] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setPending(true);
-        setMessage("");
-        setTone("ok");
-        setLink(null);
-        const result = await authClient.signIn.magicLink({
-          email,
-          callbackURL: "/",
-          errorCallbackURL: "/sign-in?error=1",
-        });
-        setPending(false);
-        if (result.error) {
-          setTone("error");
-          setMessage(result.error.message || "That email isn't on the family list.");
-          return;
-        }
-        if (allowPreview) {
-          const preview = await fetch(`/api/dev/sign-in-link?email=${encodeURIComponent(email)}`);
-          if (preview.ok) {
-            const data = (await preview.json()) as { url?: string };
-            if (data.url) {
-              setLink(data.url);
-              setMessage("Local sign-in is on, so the link is here as well as in the server log.");
-              return;
-            }
-          }
-        }
-        setMessage("Check your email for the sign-in link. It expires in 15 minutes.");
-      }}
-    >
-      <label className="field">
-        <span>Email</span>
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
-        />
-      </label>
-      <button className="primary" type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Email me a sign-in link"}
-      </button>
-      {message ? <p className={tone === "error" ? "error" : "muted"}>{message}</p> : null}
-      {link ? (
-        <p>
-          <a className="primary" href={link}>
-            Open the sign-in link
-          </a>
-        </p>
-      ) : null}
-    </form>
-  );
 }
 
 export function RatingButtons({ recipeId, score }: { recipeId: number; score: number | null }) {

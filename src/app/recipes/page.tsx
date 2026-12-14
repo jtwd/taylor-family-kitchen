@@ -17,7 +17,7 @@ export default async function RecipesPage({
   ]);
   const tags = [...new Set(recipes.flatMap((recipe) => recipe.tags))].sort((a, b) => a.localeCompare(b, "en-GB"));
   return (
-    <main>
+    <>
       <h1 className="display" style={{ fontSize: "2.4rem" }}>
         Recipe library
       </h1>
@@ -83,6 +83,6 @@ export default async function RecipesPage({
         ))}
         {recipes.length === 0 ? <p>Nothing matches.</p> : null}
       </div>
-    </main>
+    </>
   );
 }

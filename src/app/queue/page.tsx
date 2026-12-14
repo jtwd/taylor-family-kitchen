@@ -8,15 +8,15 @@ export default async function QueuePage() {
   const actor = await pageActor();
   if (actor.role === "child") {
     return (
-      <main>
+      <>
         <h1>Approval queue</h1>
         <p>You can look at the plan and rate meals.</p>
-      </main>
+      </>
     );
   }
   const queue = await queueData(actor);
   return (
-    <main>
+    <>
       <h1 className="display" style={{ fontSize: "2.4rem" }}>
         Approval queue
       </h1>
@@ -64,6 +64,6 @@ export default async function QueuePage() {
             </article>
           ))}
       </section>
-    </main>
+    </>
   );
 }

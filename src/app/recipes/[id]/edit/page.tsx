@@ -17,7 +17,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
   }
   const recipe = data.recipe;
   return (
-    <main>
+    <>
       <RecipeEditor
         mode="edit"
         recipeId={recipe.id}
@@ -44,6 +44,6 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
           })),
         }}
       />
-    </main>
+    </>
   );
 }
