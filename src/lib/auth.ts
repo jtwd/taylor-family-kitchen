@@ -82,8 +82,8 @@ export const auth = betterAuth({
               body: JSON.stringify({
                 from: process.env.RESEND_FROM,
                 to: email,
-                subject: "Your Taylor meals sign-in link",
-                text: `Hello ${row.name},\n\nSign in to Taylor meals:\n${url}\n\nThis link expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
+                subject: "Your Taylor Family Kitchen sign-in link",
+                text: `Hello ${row.name},\n\nSign in to Taylor Family Kitchen\n${url}\n\nThis link expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
               }),
             });
           } catch {
@@ -121,7 +121,7 @@ async function resendError(response: Response) {
   } catch {
     /* The body was not JSON. */
   }
-  return `Resend returned ${response.status}. With Taylor Kitchen <onboarding@resend.dev>, mail is only delivered to the Resend account owner until a domain is verified.`;
+  return `Resend returned ${response.status}. With Taylor Family Kitchen <onboarding@resend.dev>, mail is only delivered to the Resend account owner until a domain is verified.`;
 }
 
 export async function devSignInLink(email: string) {

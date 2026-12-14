@@ -1,25 +1,26 @@
-import { SignInForm } from "@/components/widgets";
+import Image from "next/image";
+import { Wheat } from "lucide-react";
+import { SignInForm } from "./sign-in-form";
+import supper from "./supper.webp";
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
+export default async function SignInPage({ searchParams }: {
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const params = await searchParams;
+  const { error, next } = await searchParams;
+  const destination = typeof next === "string" &&
+    /^\/(?:recipes(?:\/(?:new|\d+(?:\/edit)?))?|week\/\d{4}-\d{2}-\d{2}|family|queue)$/.test(next) ? next : "/";
   return (
-    <main className="signin">
-      <div style={{ padding: "18vh 20px 24px", color: "#8c3416" }}>
-        <p className="kicker">Devizes</p>
-        <p className="display" style={{ fontSize: "1.2rem", margin: 0 }}>
-          James, Carla and Edward
-        </p>
+    <div className="sign-in">
+      <div className="sign-in-photo">
+        <Image src={supper} fill sizes="(min-width: 52rem) 50vw, 100vw" alt="" priority />
       </div>
-      <div className="signin-panel">
-        <h1>Taylor meals</h1>
-        <p className="muted">Sign in with the email James has allowed. There is no password.</p>
-        {params.error ? <p className="error">That sign-in link didn't work. Ask for a new one.</p> : null}
-        <SignInForm allowPreview={process.env.MAGIC_LINK_DEV_PREVIEW === "true"} />
-      </div>
-    </main>
+      <section className="sign-in-form" aria-labelledby="title">
+        <div className="sign-in-mark"><Wheat aria-hidden="true" />Devizes</div>
+        <h1 id="title">Taylor Family <em>Kitchen</em></h1>
+        <p className="intro">Sign in with your family email address to see the weekly menu and recipes.</p>
+        {error && <p className="notice error" role="alert">This sign-in link didn’t work. Request a new one below.</p>}
+        <SignInForm allowPreview={process.env.MAGIC_LINK_DEV_PREVIEW === "true"} destination={destination} />
+      </section>
+    </div>
   );
 }

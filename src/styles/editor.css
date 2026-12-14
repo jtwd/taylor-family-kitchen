@@ -1,0 +1,118 @@
+.add-recipe { max-width: 74rem; margin-inline: auto; }
+.entry-methods { display: grid; gap: var(--space-6); }
+.entry-method {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+}
+.entry-method .field { width: 100%; }
+.entry-method h2 { display: flex; align-items: center; gap: var(--space-3); }
+.entry-method h2 svg { color: var(--accent); }
+.entry-method > p:empty { display: none; }
+.entry-method .feedback:not(:empty) { margin: 0; }
+.entry-method .button { width: 100%; }
+.entry-method .hint { color: var(--muted); }
+.entry-method .camera { display: none; }
+@media (any-pointer: coarse) {
+  .entry-method .camera { display: inline-flex; align-self: center; }
+}
+@container app (min-width: 48rem) {
+  .entry-methods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 3.4vw, 3.75rem); }
+  .entry-method { gap: var(--space-5); }
+  .entry-method { padding: 0; border: none; }
+  .entry-method > .bookplate { width: 100%; aspect-ratio: 2.4; }
+  .entry-method h2 { font-size: clamp(1.35rem, 2vw, 1.9rem); }
+  .entry-method h2 svg { display: none; }
+  .entry-method > .button { margin-top: auto; }
+  .entry-method > .field { margin-top: auto; }
+  .entry-method > .field + .button { margin-top: 0; }
+}
+@container app (max-width: 47.999rem) {
+  .entry-method > .bookplate, .entry-manual > :is(h2, p) { display: none; }
+  .entry-manual { margin-top: calc(-1 * var(--space-3)); padding: 0; border: none; }
+  .add-recipe .page-heading { margin-bottom: var(--space-5); }
+}
+
+.editor {
+  max-width: var(--form-width);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-6);
+}
+.editor-heading h1 { margin-block: var(--space-3); }
+.editor-heading .notice { margin-top: var(--space-4); }
+.editor-nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  border-block: 1px solid var(--line);
+}
+.editor-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  text-decoration: none;
+}
+.editor-nav a:hover { color: var(--accent); }
+.editor-nav a:active { text-decoration: underline; }
+.form-section { display: grid; gap: var(--space-4); }
+.form-section + .form-section {
+  margin-top: var(--space-8);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-6);
+}
+.form-section h2 + .hint { margin-top: calc(-1 * var(--space-2)); }
+.time-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.nutrient-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.ingredient-rows { display: grid; gap: var(--space-4); }
+.ingredient-row {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: start;
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-3);
+}
+.ingredient-row .field:first-of-type { grid-column: 1 / -1; }
+.ingredient-row .remove-row { margin-top: 2rem; color: var(--danger); }
+.remove-row:hover:not(:disabled) { color: var(--danger-hover); background: var(--danger-soft); }
+.edit-photo { display: grid; gap: var(--space-4); }
+.edit-photo .food-photo { max-width: 16rem; }
+.editor-submit .button { width: 100%; min-height: 3.125rem; }
+@container app (min-width: 36rem) {
+  .ingredient-row {
+    grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 18%) minmax(6.5rem, 18%) auto;
+    gap: var(--space-3);
+    padding-top: 0;
+    border-top: none;
+  }
+  .ingredient-row .field:first-of-type { grid-column: auto; }
+  .edit-photo { grid-template-columns: 32% 1fr; gap: var(--space-6); }
+  .editor-submit .button { width: auto; }
+}
+@container app (min-width: 64rem) {
+  .editor {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    max-width: 68rem;
+    gap: var(--space-8) clamp(2.5rem, 6vw, 5.5rem);
+  }
+  .editor-heading { grid-column: 1 / -1; }
+  .editor-nav {
+    flex-direction: column;
+    align-self: start;
+    border: none;
+    border-right: 1px solid var(--line);
+  }
+  .editor-nav a { width: fit-content; font-size: var(--text-base); }
+  .editor-submit { grid-column: 2; }
+}
+@media (min-height: 28rem) {
+  @container app (min-width: 64rem) {
+    .editor-nav { position: sticky; top: var(--space-8); }
+  }
+}

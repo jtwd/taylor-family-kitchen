@@ -1,22 +1,10 @@
-import { PlanBoard } from "@/components/plan-board";
-import { NewWeekForm } from "@/components/widgets";
-import { pageActor, findHomePlan } from "@/lib/service";
+import { MenuPage, type MenuQuery } from "@/components/plan-board";
+import { findHomePlan, pageActor } from "@/lib/service";
+import { londonToday, mondayOnOrBefore } from "@/lib/weeks";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<MenuQuery> }) {
   const actor = await pageActor();
   const plan = await findHomePlan();
-  if (!plan) {
-    return (
-      <main>
-        <h1>No meal plan yet</h1>
-        <p className="muted">When Chef proposes a week, or you start a draft, it shows up here.</p>
-        {actor.kind === "user" && actor.role !== "child" ? <NewWeekForm /> : null}
-      </main>
-    );
-  }
-  return (
-    <main>
-      <PlanBoard plan={plan} role={actor.role} />
-    </main>
-  );
+  return <MenuPage plan={plan} role={actor.role} query={await searchParams}
+    week={plan?.weekStart ?? mondayOnOrBefore(londonToday())} />;
 }

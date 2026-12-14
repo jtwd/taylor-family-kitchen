@@ -14,11 +14,17 @@
     "export:sql": "tsx scripts/export-sql.ts",
     "typecheck": "tsc --noEmit",
     "check:permissions": "tsx scripts/permissions-check.ts",
-    "screenshots": "tsx scripts/screenshots.ts"
+    "screenshots": "tsx scripts/screenshots.ts",
+    "check:permissions:isolated": "tsx tests/permissions.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "check:ui": "tsx tests/workflows.ts",
+    "check:views": "tsx tests/views.ts",
+    "check:keyboard": "tsx tests/keyboard.ts"
   },
   "dependencies": {
     "better-auth": "^1.4.7",
     "drizzle-orm": "^0.45.2",
+    "lucide-react": "^1.91.0",
     "next": "^15.5.7",
     "postgres": "^3.4.7",
     "react": "^19.2.1",
@@ -30,6 +36,7 @@
     "@types/node": "^22.19.3",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.66.0",
     "tailwindcss": "^4.1.17",
     "tsx": "^4.21.0",

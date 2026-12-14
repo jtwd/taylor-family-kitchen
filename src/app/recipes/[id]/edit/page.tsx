@@ -1,49 +1,42 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { RecipeEditor } from "@/components/recipe-editor";
-import { HttpError } from "@/lib/access";
-import { getRecipe, pageActor } from "@/lib/service";
+import { can } from "@/lib/access";
+import { pageActor } from "@/lib/service";
+import type { RecipeStatus, SourceKind } from "@/lib/types";
+import { recipeData } from "../recipe-data";
+
+export const metadata = { title: "Edit recipe" };
 
 export default async function EditRecipePage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await pageActor();
-  if (actor.role === "child") redirect("/recipes");
-  const id = Number((await params).id);
-  if (!Number.isFinite(id)) notFound();
-  let data;
-  try {
-    data = await getRecipe(actor, id);
-  } catch (error) {
-    if (error instanceof HttpError && error.status === 404) notFound();
-    throw error;
-  }
-  const recipe = data.recipe;
+  if (!can(actor.role, "editRecipe")) redirect("/recipes");
+  const { recipe, images } = await recipeData((await params).id);
   return (
-    <main>
-      <RecipeEditor
-        mode="edit"
-        recipeId={recipe.id}
-        initial={{
-          title: recipe.title,
-          description: recipe.description ?? "",
-          sourceKind: recipe.sourceKind ?? "",
-          sourceLabel: recipe.sourceLabel ?? "",
-          sourceUrl: recipe.sourceUrl ?? "",
-          servings: recipe.servings ? String(recipe.servings) : "",
-          prepMinutes: recipe.prepMinutes ? String(recipe.prepMinutes) : "",
-          cookMinutes: recipe.cookMinutes ? String(recipe.cookMinutes) : "",
-          ingredients: recipe.ingredients.length ? recipe.ingredients : [{ quantity: "", unit: "", item: "" }],
-          stepsText: recipe.steps.join("\n"),
-          tags: recipe.tags.join(", "),
-          edwardPlain: recipe.edwardPlain ?? "",
-          notes: recipe.notes ?? "",
-          nutrition: recipe.nutrition ?? undefined,
-          nutritionSource: recipe.nutritionSource ?? "manual",
-          status: recipe.status === "proposed" ? "would_like" : recipe.status,
-          images: data.images.map((image) => ({
-            mediaId: image.mediaId,
-            credit: image.credit ?? undefined,
-          })),
-        }}
-      />
-    </main>
+    <RecipeEditor key={recipe.id} recipeId={recipe.id}
+      initial={{
+        title: recipe.title,
+        description: recipe.description,
+        sourceKind: recipe.sourceKind as SourceKind | null,
+        sourceLabel: recipe.sourceLabel,
+        sourceUrl: recipe.sourceUrl,
+        servings: recipe.servings,
+        servingsLabel: recipe.servingsLabel,
+        prepMinutes: recipe.prepMinutes,
+        cookMinutes: recipe.cookMinutes,
+        ingredients: recipe.ingredients,
+        steps: recipe.steps,
+        tags: recipe.tags,
+        edwardPlain: recipe.edwardPlain,
+        notes: recipe.notes,
+        nutrition: recipe.nutrition,
+        nutritionSource: recipe.nutritionSource,
+        status: recipe.status as RecipeStatus,
+        images: images.map(image => ({
+          mediaId: image.mediaId,
+          credit: image.credit ?? undefined,
+          alt: image.alt ?? undefined,
+        })),
+      }}
+    />
   );
 }

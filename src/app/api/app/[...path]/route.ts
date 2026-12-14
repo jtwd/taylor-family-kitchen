@@ -172,6 +172,7 @@ function recipeInput(body: Record<string, unknown>): RecipeInput {
     sourceLabel: stringOrNull(body.sourceLabel),
     sourceUrl: stringOrNull(body.sourceUrl),
     servings: num(body.servings),
+    servingsLabel: stringOrNull(body.servingsLabel),
     prepMinutes: num(body.prepMinutes),
     cookMinutes: num(body.cookMinutes),
     ingredients: Array.isArray(body.ingredients) ? (body.ingredients as Ingredient[]) : [],

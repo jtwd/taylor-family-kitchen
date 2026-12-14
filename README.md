@@ -1,39 +1,50 @@
-# Taylor meals
+# Taylor Family Kitchen
 
-Weekly meal plans and the recipe library for James, Carla and Edward, in Devizes. It replaces the Google Doc library and the weekly picture deck.
+A weekly menu and shared recipe book for a family in Devizes. Built with Next.js App Router, React, TypeScript and PostgreSQL.
 
-The home screen is the current or next week, with the meal photos up front. Plans run Monday to Sunday. Edward is here every other week, including the week of 14 December 2026 and the week of 28 December 2026, and he has no weekday lunch because he eats at school. Carla's weekday lunches are marked as prepped the night before.
+![The weekly menu with seven days side by side and the current day highlighted](docs/screenshots/menu-desktop.png)
+
+[Design system and route guide](docs/design.md) · [Browser checks and before-and-after screenshots](docs/verification.md)
+
+## Using the kitchen
+
+- **Weekly menu** opens the current London week, then the next available week or the latest recorded one. Use the arrows to move a week at a time. **Today** returns to the current week and day. **Day details** brings up preparation, nutrition, training, family notes and photo credits. **Week details** contains the cover, its credit and any available draft or reopening controls.
+- **Shopping list** groups ingredients by recipe or alphabetically. Tick an item to save it for everyone. Hide bought items to work through what remains.
+- **Recipes** searches names, descriptions, ingredients and family variations. Combine a status, tag, family member and rating. Clear individual filters or reset them all. Switching between grid and list keeps the search.
+- **Cook** jumps to the ingredient checklist on small screens. Tick off ingredients and numbered steps independently. Those ticks last for the open recipe. Family ratings are saved separately. Choosing the same rating again clears it.
+- **Add recipe** starts from a web page, a photograph or a blank form. Check the details and sources before saving. **Approvals** collects proposed recipes, draft menus and unresolved changes. Owners manage sign-in access under **Family**.
+- The interface follows the device’s light or dark appearance. Use the account control in the header to see your role or sign out.
+
+Plans run Monday to Sunday. Edward is here every other week starting from the week of 14 December 2026. Those menus mark his weekday lunches at school. Carla’s weekday lunch notes indicate which meals are prepared the night before.
 
 ## Who can do what
 
-Sign-in is an email link. There are no passwords. Only addresses on the family list can sign in, and James manages that list.
+Sign-in uses a single-use email link. Only addresses on the family list can sign in. The server enforces these permissions in addition to the controls shown in the app.
 
-| | James (owner) | Carla (adult) | Edward (child) |
-|---|---|---|---|
-| See the plan and the library | yes | yes | yes |
-| Rate a meal: it's ok, it's nice, I love it, or doesn't like | yes | yes | yes |
-| Add and edit recipes | yes | yes | yes |
-| Approve or drop a recipe proposed by Chef | yes | yes | yes |
-| Suggest a change to a plan that is not yet approved | yes | yes | yes |
-| Accept or refuse those suggestions | yes | | |
-| Give final approval to a week | yes | | |
-| Tick Edward's "will he eat this?" list, and the shopping list | yes | yes | |
-| Invite people and change roles | yes | | |
+| Action | Owner | Adult | Child |
+|---|:---:|:---:|:---:|
+| See the plan, shopping list and library | Yes | Yes | Yes |
+| Rate library recipes and use the cooking checklists | Yes | Yes | Yes |
+| Add, import or edit recipes through the UI | Yes | Yes | — |
+| Review and accept or drop Chef’s proposals | Yes | Yes | — |
+| Create drafts and suggest changes before approval | Yes | Yes | — |
+| Tick shopping items and record decisions for Edward | Yes | Yes | — |
+| Accept or reject suggestions, approve or reopen a week | Yes | — | — |
+| Manage the family list and roles | Yes | — | — |
+| Delete a recipe via the app API | Yes | — | — |
 
-These checks run on the server. Hiding a button is not the control.
-
-A week moves from **Draft** or **Proposed** (Chef creates proposals), to **Changes suggested** when someone sends a change, then to **Approved**. Only James can approve, and only after every suggestion has been accepted or rejected. He can reopen an approved week.
+A menu starts as **Draft** or **Proposed**. A new suggestion moves it to **Changes suggested**. An owner can approve the week once every suggestion has a decision. To change an approved week, reopen it as a draft.
 
 ## Run it locally
 
-You need Node 22 and Postgres 16.
+Use Node 22 and PostgreSQL 16. Start a local database with Docker Compose or supply a separate local PostgreSQL URL. Use a fresh database for the sample data.
 
 ```bash
 docker compose up -d
 cp .env.example .env
 ```
 
-Fill in `.env`. For a first local run, placeholder addresses are fine:
+Set the local database URL in `.env` and use these example addresses for a first run.
 
 ```
 JAMES_EMAIL=james@example.com
@@ -42,17 +53,17 @@ EDWARD_EMAIL=edward@example.com
 MAGIC_LINK_DEV_PREVIEW=true
 ```
 
-Generate the two secrets:
+Generate separate random values for the two secrets and set them in `.env`.
 
 ```bash
 openssl rand -base64 32    # BETTER_AUTH_SECRET
 openssl rand -hex 32       # CHEF_API_KEY
 ```
 
-Then:
+Install from the lockfile and start the app.
 
 ```bash
-npm install
+npm ci
 npm run migrate
 npm run seed
 npm run dev
@@ -62,7 +73,19 @@ Open http://localhost:3000 and sign in with one of those addresses. With `MAGIC_
 
 `npm run seed` reads `data/recipe-library-export.json` (the Google Doc export) and the week of 14 December 2026 transcribed from the picture deck. It imports 14 recipes. The only scores in the library are Nigella's orzo: James 2, Carla 2, Edward doesn't like. A dash is left unrated, including where the doc says Edward likes something but hasn't scored it. Re-running the seed refreshes the imported recipe text and will not overwrite a rating someone has since saved in the app. If the week plan is already there, it is left alone.
 
-`npm run check:permissions` signs in as each person and checks the server refuses what they must not do.
+## Run checks
+
+Run `npm run typecheck` and `npm test` first. The production browser suite needs a built app, a free local port 3000, a Chromium browser and the PostgreSQL binaries `initdb` and `pg_ctl` on `PATH`. Run it as a non-root user. Stop the dev server first.
+
+```bash
+npm run build
+npm run check:permissions:isolated
+npm run check:ui
+npm run check:views
+npm run check:keyboard
+```
+
+These checks start fresh local databases and use example accounts. The original `npm run check:permissions` command still targets a running app and writes test data. Only use it against a disposable instance. See the [verification guide](docs/verification.md) for browser options and screenshot capture.
 
 ## Deploy on the free tiers
 
@@ -98,7 +121,7 @@ Import the git repository on the Hobby plan.
 | Output directory | leave empty (Next.js default) |
 | Node.js version | 22.x |
 
-Production environment variables:
+Configure these environment variables for production.
 
 | Variable | Format |
 |---|---|
@@ -107,7 +130,7 @@ Production environment variables:
 | `BETTER_AUTH_URL` | `https://<project>.vercel.app` with no trailing path. Leave unset on Preview. |
 | `CHEF_API_KEY` | Output of `openssl rand -hex 32` |
 | `RESEND_API_KEY` | `re_…` from Resend |
-| `RESEND_FROM` | `Taylor Kitchen <onboarding@resend.dev>` until a domain is verified |
+| `RESEND_FROM` | `Taylor Family Kitchen <onboarding@resend.dev>` until a domain is verified |
 
 `JAMES_EMAIL`, `CARLA_EMAIL` and `EDWARD_EMAIL` are not read by the running app. They belong in the SQL file, not on Vercel. Leave `MAGIC_LINK_DEV_PREVIEW` unset. The sign-in page only shows a link when that variable is exactly `true`.
 
@@ -117,23 +140,23 @@ Prepared statements are disabled when `DATABASE_URL` uses port 6543, which is wh
 
 Every recipe has a title, description, source (website, TV show, cookbook, or your own), servings, prep and cook time, ingredients (quantity, unit, item), steps, tags, Edward's plain version, photos, and nutrition per serving: kcal, protein, carbohydrate, sugars, fat, saturates, fibre, salt, and when known calcium, iron and vitamin D.
 
-Three ways to add one, on **Add**:
+Choose one of three entry methods under **Add recipe**.
 
 1. **Paste a link.** The page is fetched and, when it contains a schema.org Recipe in JSON-LD, the form is filled in. You review it before it is saved. Nutrition on the page is kept. Sodium is converted to salt (salt grams = sodium grams × 2.5). Nutrients the page does not give are estimated, and the form says so.
 2. **Photograph a page.** The picture is always saved. If `RECIPE_VISION_BASE_URL`, `RECIPE_VISION_API_KEY` and `RECIPE_VISION_MODEL` are set, they are sent to an OpenAI-compatible chat endpoint and the form is filled for you to check. If they are not set, you type the recipe in next to the photo.
 3. **Type it in.** For your own recipes.
 
-Library statuses are Would like to try, Trying this week, Our favourites, and Dropped. **Proposed by Chef** stays out of the library until James or Carla accepts it (it then becomes Would like to try) or drops it.
+Library statuses are Would like to try, Trying this week, Our favourites, and Dropped. The default view hides proposed and dropped recipes. An adult or owner can review **Proposed by Chef** under Approvals or through the status filter. Accepting a recipe moves it to Would like to try.
 
 ### How nutrition is estimated
 
-There is a small table in `src/lib/nutrition.ts` of rounded typical values per 100 g for foods this family actually cooks. It is not McCance & Widdowson and it is not a lab result. Quantities are parsed from the ingredient line (ranges use the midpoint; millilitres are treated as grams). Anything that cannot be matched is skipped, and the note lists those lines. On a recipe page, **Estimate the blank nutrients** fills only the empty fields, so a figure from the library or from a website is not overwritten. The imported library itself only had calories and protein; those are stored as given, and the other nutrients are left blank until someone estimates or types them.
+There is a small table in `src/lib/nutrition.ts` of rounded typical values per 100 g for foods this family actually cooks. It is not McCance & Widdowson and it is not a lab result. Quantities are parsed from the ingredient line (ranges use the midpoint; millilitres are treated as grams). Anything that cannot be matched is skipped, and the note lists those lines. On a recipe page, **Estimate missing nutrients** fills only the empty fields, so a figure from the library or from a website is not overwritten. The imported library itself only had calories and protein; those are stored as given, and the other nutrients are left blank until someone estimates or types them.
 
 ## Plans, Edward, and the shopping list
 
 The shopping list adds up the ingredients of each recipe on the plan once. A leftover lunch does not add the recipe a second time. Breakfasts that are not saved as recipes are not on that list. The Asda order from the 14 December deck, including the prices in pounds, is kept under the list.
 
-On an Edward week the plan can carry **Changes for Edward — will he eat these?** James and Carla tick each one as accepted or refused. The week of 14 December also has a short comparison with UK guidance for a boy of 11 to 14 (PHE Government Dietary Recommendations 2016, plus the NHS vitamin D supplement from October to March). The deck's own figures are behind "Figures from the deck".
+On an Edward week the plan can carry **For Edward** James and Carla tick each one as accepted or refused. The week of 14 December also has a short comparison with UK guidance for a boy of 11 to 14 (PHE Government Dietary Recommendations 2016, plus the NHS vitamin D supplement from October to March). The deck's own figures are behind "Figures from the deck".
 
 ## Chef, the bot API
 
@@ -206,14 +229,6 @@ Replace the host and key in the examples. Ids are numbers.
 
 ## Screenshots
 
-Taken at a phone width, signed in as James.
+<img src="docs/screenshots/menu-dark.png" alt="Daily menu in dark mode" width="300"> <img src="docs/screenshots/library-dark.png" alt="Recipe library in dark mode" width="300">
 
-![This week's plan](docs/screenshots/home-plan.png)
-
-![A recipe](docs/screenshots/recipe.png)
-
-![Adding a recipe](docs/screenshots/add-recipe.png)
-
-![The form, after choosing to type a recipe in](docs/screenshots/add-recipe-form.png)
-
-![Recipes waiting for James or Carla](docs/screenshots/approval-queue.png)
+See the [full screenshot comparison and test record](docs/verification.md). Run `npm run screenshots` after building to refresh the new screenshots from an isolated local fixture.
