@@ -14,5 +14,7 @@ function LinkProgress() {
 }
 
 export function Link({ children, ...props }: ComponentProps<typeof NextLink>) {
-  return <NextLink {...props}>{children}<LinkProgress /></NextLink>;
+  // These routes depend on the session. A visible menu can otherwise prefetch
+  // every recipe, both neighbouring weeks and all account destinations at once.
+  return <NextLink prefetch={false} {...props}>{children}<LinkProgress /></NextLink>;
 }

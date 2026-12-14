@@ -83,13 +83,24 @@ async function shopping(page: Page) {
   const second = await page.locator(".shop-item").nth(1).innerText();
   await page.getByLabel("Hide bought items").check();
   await line.focus();
-  await Promise.all([save(), page.keyboard.press("Space")]);
-  await page.getByText(/1 of 42 bought/).waitFor();
+  let resume!: () => void;
+  const paused = new Promise<void>(resolve => { resume = resolve; });
+  await page.route("**/api/app/grocery", async route => {
+    await paused;
+    await route.continue();
+  }, { times: 1 });
+  await page.keyboard.press("Space");
+  await page.getByText("1 of 42 bought · Saving…").waitFor();
+  const saved = save();
+  resume();
+  await saved;
+  // The count updates optimistically. Reload after the server has reconciled the list.
+  await page.getByText("1 of 42 bought · 41 left").waitFor();
   assert.equal(await page.locator(".shop-item:has(:focus)").innerText(), second);
   await page.reload({ waitUntil: "networkidle" });
   assert(await line.isChecked());
   await Promise.all([save(), line.uncheck()]);
-  await page.getByText(/0 of 42 bought/).waitFor();
+  await page.getByText("0 of 42 bought · 42 left").waitFor();
   await page.getByRole("combobox", {name: "Show"}).selectOption("az");
   assert.equal(await page.locator(".shopping-groups section").count(), 1);
   await page.route("**/api/app/grocery", route => route.fulfill({ status: 409, json: { error: "Please retry." } }), { times: 1 });

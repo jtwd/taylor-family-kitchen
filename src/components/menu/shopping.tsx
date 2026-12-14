@@ -30,7 +30,7 @@ export function Shopping({ planId, lines, canTick, note }: {
   const router = useRouter();
   const [byRecipe, setByRecipe] = useState(true);
   const [hideBought, setHideBought] = useState(false);
-  const [, startTransition] = useTransition();
+  const [saving, startTransition] = useTransition();
   const [pending, mark] = useOptimistic(new Map<string, boolean>(), (changes, update: { key: string; checked: boolean }) =>
     new Map(changes).set(update.key, update.checked)
   );
@@ -39,6 +39,7 @@ export function Shopping({ planId, lines, canTick, note }: {
   const list = useRef<HTMLDivElement>(null);
   const items = lines.map(line => ({ ...line, checked: pending.get(line.key) ?? line.checked }));
   const count = items.filter(line => line.checked).length;
+  const remaining = saving ? "Saving…" : `${lines.length - count} left`;
   const shown = hideBought ? items.filter(line => !line.checked) : items;
 
   function toggle(input: HTMLInputElement, line: Line) {
@@ -66,7 +67,7 @@ export function Shopping({ planId, lines, canTick, note }: {
       <div className="section-heading">
         <h2>Shopping list</h2>
         <span className="status" role="status">
-          {lines.length ? `${count} of ${lines.length} bought · ${lines.length - count} left` : "No items"}
+          {lines.length ? `${count} of ${lines.length} bought · ${remaining}` : "No items"}
         </span>
       </div>
       {lines.length ? (
@@ -87,7 +88,7 @@ export function Shopping({ planId, lines, canTick, note }: {
           </div>
           {!canTick && <p className="hint">James and Carla can tick off the shopping.</p>}
           <Feedback error={error} />
-          <div ref={list} className="shopping-groups">
+          <div ref={list} className="shopping-groups" aria-busy={saving}>
             {groupItems(shown, byRecipe).map(([title, group]) => (
               <section key={title}>
                 <h3>{title}</h3>

@@ -46,7 +46,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           <Link className="button library-add" href="/recipes/new" aria-label="Add recipe"><Plus aria-hidden="true" /><span>Add<span> recipe</span></span></Link>
         )}
       </PageHeading>
-      <Form action="/recipes" role="search" className="library-tools" key={libraryUrl(query)}>
+      <Form action="/recipes" prefetch={false} role="search" className="library-tools" key={libraryUrl(query)}>
         {layout && <input type="hidden" name="layout" value={layout} />}
         <div className="search-box">
           <label>
