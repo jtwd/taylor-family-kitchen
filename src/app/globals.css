@@ -158,3 +158,12 @@ label.field span { color: var(--muted); }
 @media (min-width: 800px) {
   .hero img, .recipe-hero img, .day img { height: 360px; }
 }
+
+.nav { flex-wrap: wrap; }
+.top-links { display: flex; gap: 12px; flex-wrap: wrap; width: 100%; padding-top: 2px; }
+.meals a, .day h2 a {
+  color: var(--terra-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

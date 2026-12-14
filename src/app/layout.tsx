@@ -29,6 +29,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   Taylor meals
                 </a>
                 <span className="who">{session.user.name}</span>
+                <nav className="top-links" aria-label="Sections">
+                  <a className="tab" href="/">Plan</a>
+                  <a className="tab" href="/recipes">Recipes</a>
+                  {role !== "child" ? <a className="tab" href="/recipes/new">Add</a> : null}
+                  {role !== "child" ? <a className="tab" href="/queue">Queue</a> : null}
+                  {role === "owner" ? <a className="tab" href="/family">Family</a> : null}
+                </nav>
               </header>
               {children}
             </div>
