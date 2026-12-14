@@ -1,82 +1,77 @@
+import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-import { chromium } from "playwright-core";
-import { loadEnv } from "../src/lib/load-env";
+import { button, checkInBrowser, failure, heading, openPage, signIn, viewport, week } from "../tests/browser";
 
-loadEnv();
-const base = process.env.APP_URL ?? "http://127.0.0.1:3000";
+// Capture only the disposable example kitchen. Never write proposals into a developer's app.
+checkInBrowser(async kitchen => {
+  const dir = "docs/screenshots";
+  mkdirSync(dir, { recursive: true });
+  const page = await kitchen.page();
 
-async function sessionCookie() {
-  const sign = await fetch(`${base}/api/auth/sign-in/magic-link`, {
-    method: "POST",
-    headers: { "content-type": "application/json", origin: base },
-    body: JSON.stringify({ email: "james@example.com", callbackURL: "/" }),
+  async function capture(name: string, width = 390, colorScheme: "light" | "dark" = "light", height = viewport(width).height) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    await page.mouse.move(0, 0);
+    const size = await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await document.fonts.ready;
+      await Promise.all([...document.images].filter(image => image.getBoundingClientRect().width).map(image => {
+        image.loading = "eager";
+        return image.decode();
+      }));
+      return { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight };
+    });
+    assert.equal(size.width, width, `${name} overflows its viewport`);
+    await page.screenshot({ path: `${dir}/${name}.png`, animations: "disabled", caret: "hide" });
+    console.log(`${name} (${colorScheme}) — ${width}×${height}, page height ${size.height}px`);
+  }
+
+  await openPage(page, "/sign-in");
+  await capture("sign-in");
+  await capture("sign-in-desktop", 1440, "dark");
+  await signIn(page);
+
+  await openPage(page, week);
+  await capture("home-plan");
+  await capture("menu-desktop", 1440);
+  await capture("menu-dark", 390, "dark");
+  await capture("menu-tablet", 768);
+  await capture("menu-laptop", 1280, "dark", 720);
+
+  await openPage(page, week + "?view=shopping");
+  for (const input of (await page.locator(".shop-item input").all()).slice(0, 2)) {
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/app/grocery") && response.ok()),
+      input.check(),
+    ]);
+  }
+  await page.getByText("2 of 42 bought · 40 left").waitFor();
+  await capture("shopping", 390, "dark");
+
+  await openPage(page, "/recipes");
+  await capture("library", 1440);
+  await capture("library-dark", 390, "dark");
+  await openPage(page, "/recipes/3");
+  await capture("recipe");
+  await openPage(page, "/recipes/3/edit");
+  await capture("edit-recipe", 320);
+
+  await openPage(page, "/recipes/new");
+  await capture("add-recipe", 1440);
+  await button(page, "Type it in").click();
+  await heading(page, "New recipe").waitFor();
+  await capture("add-recipe-form");
+
+  await kitchen.propose("recipes", {
+    title: "Leek and cheddar tart", description: "A crisp pastry case with buttery leeks, thyme and mature cheddar.",
   });
-  if (!sign.ok) throw new Error(await sign.text());
-  const { url } = (await (await fetch(`${base}/api/dev/sign-in-link?email=james@example.com`)).json()) as {
-    url: string;
-  };
-  const verify = await fetch(url, { redirect: "manual" });
-  const pair = verify.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-  const eq = pair.indexOf("=");
-  return { name: pair.slice(0, eq), value: decodeURIComponent(pair.slice(eq + 1)) };
-}
-
-async function main() {
-  mkdirSync("docs/screenshots", { recursive: true });
-  const cookie = await sessionCookie();
-  const key = process.env.CHEF_API_KEY!;
-  const proposed = await fetch(`${base}/api/bot/recipes`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json", origin: base },
-    body: JSON.stringify({
-      title: "Lemon roast chicken",
-      description: "Chef's suggestion for a later week: roast chicken with lemon and garlic.",
-      tags: ["British", "Edward-friendly"],
-      ingredients: [{ quantity: "1", unit: "", item: "whole chicken" }],
-      steps: ["Roast until the juices run clear."],
-    }),
+  const plan = await kitchen.propose("plans", {
+    weekStart: "2026-12-21", slots: [{ meal: "dinner", title: "Risotto", dayIndex: 0 }],
   });
-  const created = (await proposed.json()) as { id: number };
-  if (!proposed.ok) throw new Error(JSON.stringify(created));
-
-  const browser = await chromium.launch({
-    executablePath: "/usr/bin/google-chrome-stable",
-    headless: true,
+  const suggestion = await page.request.post(`/api/app/plans/${plan}/suggestions`, {
+    data: { body: "Serve the risotto with roasted squash and sage." },
   });
-  const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
-  });
-  await page.context().addCookies([
-    { name: cookie.name, value: cookie.value, url: base },
-  ]);
-
-  await page.goto(base + "/", { waitUntil: "networkidle" });
-  await page.screenshot({ path: "docs/screenshots/home-plan.png" });
-
-  const recipe = page.locator("article.day h2 a").first();
-  await recipe.click();
-  await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: "docs/screenshots/recipe.png" });
-
-  await page.goto(base + "/recipes/new", { waitUntil: "networkidle" });
-  await page.screenshot({ path: "docs/screenshots/add-recipe.png" });
-  await page.getByRole("button", { name: "Type it in" }).click();
-  await page.screenshot({ path: "docs/screenshots/add-recipe-form.png" });
-
-  await page.goto(base + "/queue", { waitUntil: "networkidle" });
-  await page.screenshot({ path: "docs/screenshots/approval-queue.png" });
-
-  await browser.close();
-  const removed = await fetch(`${base}/api/app/recipes/${created.id}`, {
-    method: "DELETE",
-    headers: { cookie: `${cookie.name}=${encodeURIComponent(cookie.value)}`, origin: base },
-  });
-  if (!removed.ok) throw new Error(`Could not remove the demo proposal: ${removed.status}`);
-  console.log("Screenshots saved.");
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+  assert.equal(suggestion.status(), 201);
+  await openPage(page, "/queue");
+  await capture("approval-queue", 1280);
+}).catch(failure);
