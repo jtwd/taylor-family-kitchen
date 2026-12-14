@@ -20,8 +20,13 @@ export function postgresOptions(url: string) {
   const pooled = usesTransactionPooler(url);
   return {
     max: process.env.VERCEL ? 1 : 8,
+    // Keep v3 parameter inference for dates, bytea and booleans.
+    infer: true,
     prepare: !pooled,
     fetch_types: !pooled,
+    // Supavisor can lose replies when concurrent reads share a socket.
+    // Limit in-flight queries per connection, including across page requests.
+    ...(pooled ? { max_pipeline: 1, query_timeout: 20 } : {}),
     idle_timeout: 20,
     connect_timeout: 15,
   };

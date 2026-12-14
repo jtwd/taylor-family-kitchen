@@ -28,13 +28,15 @@ export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>, 
     try {
       const kitchen: Kitchen = {
         async page(width = 390) {
-          const page = await browser.newPage({
+          const context = await browser.newContext({
             baseURL, viewport: viewport(width), timezoneId: "Europe/London", locale: "en-GB",
             reducedMotion: "reduce",
           });
-          page.on("pageerror", error => errors.push(`${new URL(page.url()).pathname} — ${error.message.split("\n")[0]}`));
-          page.setDefaultTimeout(8000);
-          return page;
+          context.setDefaultTimeout(8000);
+          context.on("page", page => {
+            page.on("pageerror", error => errors.push(`${new URL(page.url()).pathname} — ${error.message.split("\n")[0]}`));
+          });
+          return context.newPage();
         },
         async propose(type, data) {
           const response = await fetch(`${baseURL}/api/bot/${type}`, {
