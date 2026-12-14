@@ -7,6 +7,10 @@ export function RecipeArt({ id, image, alt, eager = false }: {
   eager?: boolean;
 }) {
   if (image) return <FoodPhoto id={image} alt={alt} eager={eager} />;
-  // A stable decorative bookplate, unrelated to the recipe's actual ingredients.
-  return <span className={`bookplate motif-${(id + Math.floor(id / 4)) % 4}`} aria-hidden="true"><span /></span>;
+  return <Bookplate motif={(id + Math.floor(id / 4)) % 4} />;
+}
+
+// Decorative kitchen illustrations, independent of a recipe's actual ingredients.
+export function Bookplate({ motif }: { motif: number }) {
+  return <span className={`bookplate motif-${motif}`} aria-hidden="true"><span /></span>;
 }
