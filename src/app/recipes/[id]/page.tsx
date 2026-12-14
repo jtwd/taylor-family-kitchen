@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowLeft, ArrowUpRight, CookingPot, Pencil, Timer, Users } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { ActionGroup } from "@/components/action-group";
 import { CookAlong } from "@/components/cook-along";
 import { Estimate, RatingButtons, RecipeDecision } from "@/components/recipe-actions";

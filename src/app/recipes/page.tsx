@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight, BookOpen, ChefHat, ChevronDown, Clock, Heart, LayoutGrid,

@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, ChefHat, CircleCheck, MessagesSquare } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { ActionGroup } from "@/components/action-group";
 import { SuggestionDecision } from "@/components/menu/changes";
 import { PlanStatusText } from "@/components/plan-board";

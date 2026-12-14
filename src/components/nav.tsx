@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, CalendarDays, ChevronDown, ClipboardCheck, LogOut, Plus, UsersRound, Wheat } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";

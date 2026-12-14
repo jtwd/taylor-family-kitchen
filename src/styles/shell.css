@@ -182,3 +182,19 @@
   .sign-in-form { padding-block: var(--space-12); }
   .sign-in h1 { font-size: clamp(3rem, 5vw, 4rem); }
 }
+
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: 4px;
+  pointer-events: none;
+  background: var(--brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress { transform-origin: left; animation: progress 2s ease-out 120ms both; }
+  @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(0.95); } }
+}
+@media (forced-colors: active) {
+  .route-progress { background: Highlight; }
+}

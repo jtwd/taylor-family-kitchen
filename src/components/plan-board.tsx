@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/link";
 import {
   CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleCheck, Clock,
   Ellipsis, MessagesSquare, ShoppingBasket, Sprout, UsersRound, Utensils,

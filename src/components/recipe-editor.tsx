@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowUpRight, Check } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { nutrientFields, sourceLabels } from "@/lib/recipe-fields";

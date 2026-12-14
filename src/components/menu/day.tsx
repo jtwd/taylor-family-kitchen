@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/link";
 import { ArrowUpRight, ChefHat, ChevronRight, Coffee, CookingPot, Moon, Sun, Utensils } from "lucide-react";
 import { weekday, type MenuDay, type Slot } from "@/lib/menu";
 import { MEALS, MEAL_LABEL, type Meal } from "@/lib/types";

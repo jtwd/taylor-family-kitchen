@@ -1,5 +1,5 @@
 import { BookOpen } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/link";
 
 export const metadata = { title: "Page not found" };
 
