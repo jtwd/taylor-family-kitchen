@@ -50,12 +50,12 @@
 .review-week .serif { font-size: var(--text-subhead); }
 .review-week > svg { grid-area: 1 / 2 / 3 / 3; }
 .review-week:hover .serif { text-decoration: underline; text-underline-offset: 0.18em; }
-@media (min-width: 38rem) {
+@container app (min-width: 38rem) {
   .member { grid-template-columns: auto 1fr auto; }
   .member > .row { grid-column: 3; }
   .review-week { grid-template-columns: minmax(0, 1fr) auto auto; }
   .review-week > svg { grid-area: auto; }
 }
-@media (min-width: 60rem) {
+@container app (min-width: 60rem) {
   .family-layout { grid-template-columns: minmax(0, 1fr) 31%; }
 }

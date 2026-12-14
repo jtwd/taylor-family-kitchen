@@ -65,7 +65,7 @@
 .sections a:focus-visible { outline-offset: -4px; }
 .wide-label { display: none; }
 .initial::before { content: attr(data-initial); }
-@media (max-width: 35.999rem) {
+@container app (max-width: 35.999rem) {
   .account-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 }
 .account { position: relative; }
@@ -107,12 +107,12 @@
   box-shadow: var(--shadow);
 }
 .account-content .text-link { border-top: 1px solid var(--line); border-radius: 0; width: 100%; justify-content: start; margin-top: var(--space-3); }
-@media (min-width: 36rem) {
+@container app (min-width: 36rem) {
   .account-name { display: block; max-width: 8rem; }
   .account summary { gap: var(--space-2); }
 }
-@media (min-width: 66rem) {
-  :root { --bottom-bar: 0rem; }
+@container app (min-width: 66rem) {
+  body { --bottom-bar: 0rem; }
   .masthead { min-height: 5rem; gap: var(--space-5); }
   .brand { font-size: 1.55rem; }
   .sections {
@@ -138,12 +138,24 @@
   .short-label { display: none; }
 }
 /* Return the navigation to the flow when magnification leaves very little room. */
-@media (max-height: 27rem) and (max-width: 65.999rem), (max-width: 19.98rem) {
-  :root { --bottom-bar: 0rem; }
+@container app (width < 20rem) {
+  body { --bottom-bar: 0rem; }
   .masthead { flex-wrap: wrap; gap: 0 var(--space-2); padding-block-start: var(--space-2); }
   .brand { flex: 1; }
   .sections { order: 1; position: static; flex: 1 0 100%; flex-wrap: wrap; margin-top: var(--space-2); }
-  .sections a { min-width: max(44px, 3.5rem); }
+  .sections a { min-width: max(44px, 3.6rem); min-height: var(--target); }
+  .brand svg, .sections svg, .account summary svg { display: none; }
+  .brand { font-size: 1rem; }
+  .initial { width: 1.8rem; height: 1.8rem; }
+}
+@media (max-height: 27rem) {
+  @container app (width < 66rem) {
+    body { --bottom-bar: 0rem; }
+    .masthead { flex-wrap: wrap; gap: 0 var(--space-2); padding-block-start: var(--space-2); }
+    .brand { flex: 1; }
+    .sections { order: 1; position: static; flex: 1 0 100%; flex-wrap: wrap; margin-top: var(--space-2); }
+    .sections a { min-height: var(--target); }
+  }
 }
 
 .sign-in {
@@ -177,7 +189,7 @@
 .sign-in .button { width: 100%; min-height: 3rem; margin-top: var(--space-4); }
 .sign-in .notice { margin-block: var(--space-4); }
 .sign-in .hint { margin-top: var(--space-4); }
-@media (min-width: 52rem) {
+@container app (min-width: 52rem) {
   .sign-in { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
   .sign-in-form { padding-block: var(--space-12); }
   .sign-in h1 { font-size: clamp(3rem, 5vw, 4rem); }

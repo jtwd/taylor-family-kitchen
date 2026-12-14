@@ -17,7 +17,7 @@ function Checklist({ title, items, numbered = false }: {
         {items.length > 0 && <span role="status" className="hint">{done.size} of {items.length} {numbered ? "done" : "ready"}</span>}
       </header>
       {!items.length && <p className="muted">No {numbered ? "steps" : "ingredients"} recorded yet.</p>}
-      <List role="list">
+      {items.length > 0 && <List role="list">
         {items.map((item, index) => (
           <li key={index}>
             <label>
@@ -35,7 +35,7 @@ function Checklist({ title, items, numbered = false }: {
             </label>
           </li>
         ))}
-      </List>
+      </List>}
       {items.length > 0 && (
         <button type="button" className="text-link" disabled={!done.size}
           onClick={() => setDone(new Set())}>Reset {numbered ? "steps" : "ingredients"}</button>

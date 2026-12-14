@@ -19,7 +19,7 @@
 @media (any-pointer: coarse) {
   .entry-method .camera { display: inline-flex; align-self: center; }
 }
-@media (min-width: 48rem) {
+@container app (min-width: 48rem) {
   .entry-methods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 3.4vw, 3.75rem); }
   .entry-method { gap: var(--space-5); }
   .entry-method { padding: 0; border: none; }
@@ -30,7 +30,7 @@
   .entry-method > .field { margin-top: auto; }
   .entry-method > .field + .button { margin-top: 0; }
 }
-@media (max-width: 47.999rem) {
+@container app (max-width: 47.999rem) {
   .entry-method > .bookplate, .entry-manual > :is(h2, p) { display: none; }
   .entry-manual { margin-top: calc(-1 * var(--space-3)); padding: 0; border: none; }
   .add-recipe .page-heading { margin-bottom: var(--space-5); }
@@ -84,7 +84,7 @@
 .edit-photo { display: grid; gap: var(--space-4); }
 .edit-photo .food-photo { max-width: 16rem; }
 .editor-submit .button { width: 100%; min-height: 3.125rem; }
-@media (min-width: 36rem) {
+@container app (min-width: 36rem) {
   .ingredient-row {
     grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 18%) minmax(6.5rem, 18%) auto;
     gap: var(--space-3);
@@ -95,7 +95,7 @@
   .edit-photo { grid-template-columns: 32% 1fr; gap: var(--space-6); }
   .editor-submit .button { width: auto; }
 }
-@media (min-width: 64rem) {
+@container app (min-width: 64rem) {
   .editor {
     grid-template-columns: 12rem minmax(0, 1fr);
     max-width: 68rem;
@@ -111,6 +111,8 @@
   .editor-nav a { width: fit-content; font-size: var(--text-base); }
   .editor-submit { grid-column: 2; }
 }
-@media (min-width: 64rem) and (min-height: 28rem) {
-  .editor-nav { position: sticky; top: var(--space-8); }
+@media (min-height: 28rem) {
+  @container app (min-width: 64rem) {
+    .editor-nav { position: sticky; top: var(--space-8); }
+  }
 }

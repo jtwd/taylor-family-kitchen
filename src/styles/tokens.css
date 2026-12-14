@@ -90,7 +90,7 @@
   --reading-width: 68ch;
   --gutter: clamp(1rem, 4.8vw, 4.5rem);
   --section-gap: clamp(2rem, 4vw, 3.75rem);
-  --target: max(44px, 2.75rem);
+  --target: clamp(44px, 2.75rem, 60px);
   --bottom-bar: calc(4.625rem + env(safe-area-inset-bottom, 0px));
 }
 

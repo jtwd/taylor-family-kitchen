@@ -111,7 +111,8 @@
   letter-spacing: -0.025em;
 }
 .meal-dinner .sides { font: 400 var(--text-base)/1.4 var(--sans); letter-spacing: 0; }
-.dish-link { color: var(--brand); text-decoration-color: var(--control); }
+.dish-link { display: inline-block; max-width: 100%; color: var(--brand); text-decoration-color: var(--control); }
+.meal .dish-link { min-height: var(--target); }
 .dish-link:hover { color: var(--accent); }
 .dish-link svg { display: inline-block; vertical-align: -0.1em; margin-inline-start: 0.1em; }
 .day-details { align-self: end; justify-content: space-between; border-top: 1px solid var(--line); border-radius: 0; }
@@ -130,7 +131,7 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
 .totals > div + div { border-top: 1px solid var(--line); }
 .totals dd span { font-weight: 400; }
 
-@media (min-width: 42rem) {
+@container app (min-width: 42rem) {
   .week-grid { row-gap: var(--space-5); }
   .day {
     grid-row: span 5;
@@ -143,12 +144,12 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
   .open-day .serif { margin-top: var(--space-4); }
   .day-photo { aspect-ratio: 1.65; }
 }
-@media (min-width: 60rem) and (max-width: 75.999rem) {
+@container app (min-width: 60rem) and (max-width: 75.999rem) {
   .week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
   .day { --day-inset: var(--space-3); }
   .day > h2 { font-size: 1.2rem; }
 }
-@media (min-width: 76rem) {
+@container app (min-width: 76rem) {
   .week-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0;
@@ -179,7 +180,7 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
   .day-details { min-height: 3rem; }
 }
 
-@media (max-width: 42rem) {
+@container app (max-width: 42rem) {
   .week-heading { gap: var(--space-3); }
   .meal { padding-block: 0.55rem; }
   .day > h2 { padding-block: var(--space-3); }
@@ -199,7 +200,7 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
   .meal:not(.meal-dinner) h3 { align-self: start; margin: 0; padding-top: 0.2rem; letter-spacing: 0.045em; gap: var(--space-1); }
   .meal:not(.meal-dinner) svg { display: none; }
 }
-@media (max-width: 21.5rem) {
+@container app (max-width: 21.5rem) {
   .week-status { column-gap: var(--space-2); }
   .week-status > span { font-size: var(--text-xs); }
   .week-status span svg { display: none; }
@@ -207,9 +208,14 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
   .menu-tabs { column-gap: var(--space-2); }
   .menu-tabs a { font-size: 0.875rem; }
 }
-@media (max-width: 19.99rem) {
-  .week-nav { flex-wrap: wrap; }
-  .week-picker { flex-basis: 100%; }
+@container app (max-width: 19.99rem) {
+  .week-nav { display: grid; grid-template-columns: auto auto 1fr; gap: var(--space-2); }
+  .week-picker { display: contents; }
+  .week-picker span { grid-column: 1 / -1; grid-row: 1; }
+  .today-link { margin-left: auto; }
+  .week-tools { flex-wrap: wrap; }
+  .menu-tabs { flex-basis: 100%; }
+  .week-options span { display: inline; }
   .meal:not(.meal-dinner) { display: block; }
   .day { --day-inset: var(--space-3); }
 }

@@ -100,16 +100,16 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 .scores .button { padding-inline: var(--space-2); }
-@media (max-width: 23rem) {
+@container app (max-width: 23rem) {
   .jump-links { display: grid; grid-template-columns: repeat(2, 1fr); }
   .jump-links a { justify-content: center; }
   .checklist label { gap: var(--space-2); }
 }
-@media (min-width: 36rem) {
+@container app (min-width: 36rem) {
   .jump-links { justify-content: center; column-gap: clamp(2rem, 7vw, 6rem); padding: var(--space-2); }
   .jump-links a { font-size: var(--text-base); }
 }
-@media (min-width: 48rem) {
+@container app (min-width: 48rem) {
   .cook-now { display: none; }
   .dish { grid-template-columns: 44% 1fr; gap: var(--section-gap); }
   .dish > .bookplate, .dish .food-photo { aspect-ratio: 1.2; }
@@ -123,7 +123,7 @@
   .checklist ol label { font-size: 1.1875rem; gap: var(--space-4); }
   .scores { grid-template-columns: repeat(2, 1fr); }
 }
-@media (min-width: 64rem) {
+@container app (min-width: 64rem) {
   .dish { grid-template-columns: 47% 1fr; }
   .dish > .bookplate, .dish .food-photo { aspect-ratio: 1.38; }
   .cooking, .recipe-extras { grid-template-columns: 35% 1fr; gap: clamp(3rem, 7vw, 6.5rem); }

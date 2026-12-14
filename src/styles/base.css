@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
+/* Container queries resolve rem against the chosen text size, including text-only zoom. */
 html {
+  container: app / inline-size;
   scroll-padding-block: var(--space-4) calc(var(--bottom-bar) + var(--space-4));
   background: var(--canvas);
 }
@@ -274,4 +276,18 @@ html:has(dialog[open]) { overflow: hidden; }
   object-fit: cover;
   /* The original library scans include a thin paper edge. */
   transform: scale(1.09);
+}
+
+@container app (width < 20rem) {
+  body {
+    --gutter: 4.8vw;
+    --text-display: 1.75rem;
+    --text-section: 1.35rem;
+    --section-gap: 1.5rem;
+  }
+  .button { padding-inline: var(--space-2); }
+  .panel, .notice { padding: var(--space-3); }
+  .sheet { width: calc(100% - 1rem); padding-inline: var(--space-2); }
+  .sheet-heading { position: static; }
+  .empty { padding-inline: 0; }
 }

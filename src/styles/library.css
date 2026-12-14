@@ -120,7 +120,7 @@
   padding-block: var(--space-4);
 }
 .recipe-list .list-arrow { color: var(--brand); }
-@media (max-width: 36rem) {
+@container app (max-width: 36rem) {
   .library-tools { --filter-width: 6rem; }
   .library-add > span span { display: none; }
   .library-add { padding-inline: var(--space-3); }
@@ -140,14 +140,14 @@
   .recipe-grid .recipe-status { font-size: var(--text-xs); }
   .recipe-grid .recipe-copy { padding-top: var(--space-3); }
 }
-@media (max-width: 22rem) {
+@container app (max-width: 22rem) {
   .library-add > span { display: none; }
   .recipe-grid { grid-template-columns: minmax(0, 1fr); }
   .recipe-grid :is(.food-photo, .bookplate) { aspect-ratio: 1.7; }
   .search-box { margin-right: 0; }
-  .filters > summary { position: static; }
+  .filters > summary { position: static; margin-top: var(--space-2); }
   .filter-fields { padding: var(--space-3); margin-top: var(--space-2); }
 }
-@media (min-width: 78rem) {
+@container app (min-width: 78rem) {
   .recipe-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

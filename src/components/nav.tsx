@@ -12,6 +12,28 @@ import { useAction } from "./use-action";
 
 export function Navigation({ role, name }: { role: Role; name: string }) {
   const path = usePathname();
+  const navigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Browsers sometimes leave a partly visible field underneath the fixed mobile bar.
+    function revealField(event: FocusEvent) {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || !field.closest("main") || field.closest("dialog")) return;
+      requestAnimationFrame(() => {
+        const bar = navigation.current;
+        if (!bar || field !== document.activeElement || !field.matches(":focus-visible")) return;
+        if (getComputedStyle(bar).position !== "fixed") return;
+        const bottom = bar.getBoundingClientRect().top - 8;
+        const rect = field.getBoundingClientRect();
+        if (rect.bottom > bottom && rect.height < bottom) {
+          field.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+      });
+    }
+    document.addEventListener("focusin", revealField);
+    return () => document.removeEventListener("focusin", revealField);
+  }, []);
+
   const add = path === "/recipes/new";
   const items = [
     { url: "/", label: "Weekly menu", short: "Menu", icon: CalendarDays, active: path === "/" || path.startsWith("/week/") },
@@ -34,7 +56,7 @@ export function Navigation({ role, name }: { role: Role; name: string }) {
           <Wheat aria-hidden="true" />
           <span>Taylor Family Kitchen</span>
         </Link>
-        <nav className="sections" aria-label="Main">
+        <nav ref={navigation} className="sections" aria-label="Main">
           {items.map(({ url, label, short, icon: Icon, active }) => (
             <Link key={url} href={url} aria-current={active ? "page" : undefined}>
               <Icon aria-hidden="true" />
