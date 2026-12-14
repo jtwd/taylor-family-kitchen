@@ -106,7 +106,7 @@ export function RecipeCreator({ canReadPhotos }: { canReadPhotos: boolean }) {
           <Button type="submit" pending={reading} disabled={action.pending}>
             {reading ? "Reading recipe…" : "Import recipe"}{!reading && <ArrowRight aria-hidden="true" />}
           </Button>
-          <Feedback error={source === "url" ? action.error : ""} message={reading ? "Reading the page and checking for a photo…" : ""} />
+          <Feedback pending={reading} error={source === "url" ? action.error : ""} message={reading ? "Reading the page and checking for a photo…" : ""} />
         </form>
         <section className="entry-method entry-manual">
           <Bookplate motif={3} />
@@ -135,7 +135,7 @@ export function RecipeCreator({ canReadPhotos }: { canReadPhotos: boolean }) {
             onClick={() => camera.current?.click()} aria-describedby="photo-hint" disabled={action.pending}>
             <Camera aria-hidden="true" />Take a photo
           </button>
-          <Feedback error={photoError || (source === "photo" ? action.error : "")}
+          <Feedback pending={uploading} error={photoError || (source === "photo" ? action.error : "")}
             message={uploading ? "Attaching your photo…" : ""} />
         </section>
       </div>

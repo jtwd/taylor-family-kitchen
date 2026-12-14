@@ -130,7 +130,7 @@ export function SuggestionDecision({ id }: { id: number }) {
         <Button onClick={() => decide(true)} disabled={action.pending}><Check aria-hidden="true" />Accept</Button>
         <Button className="secondary" onClick={() => decide(false)} disabled={action.pending}><X aria-hidden="true" />Reject</Button>
       </div>
-      <Feedback error={action.error} message={action.pending ? "Saving decision…" : ""} />
+      <Feedback pending={action.pending} error={action.error} message={action.pending ? "Saving decision…" : ""} />
     </div>
   );
 }

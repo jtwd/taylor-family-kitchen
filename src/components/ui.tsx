@@ -28,11 +28,12 @@ export function Button({ pending, disabled, className = "", type = "button", chi
   );
 }
 
-export function Feedback({ error, message }: { error?: string; message?: string }) {
+export function Feedback({ error, message, pending }: { error?: string; message?: string; pending?: boolean }) {
+  const Status = pending ? LoaderCircle : CheckCircle2;
   return (
     <>
       <p className="feedback" role="alert">{error && <><CircleAlert aria-hidden="true" />{error}</>}</p>
-      <p className="feedback" role="status">{!error && message && <><CheckCircle2 aria-hidden="true" />{message}</>}</p>
+      <p className="feedback" role="status">{!error && message && <><Status aria-hidden="true" className={pending ? "busy" : undefined} />{message}</>}</p>
     </>
   );
 }

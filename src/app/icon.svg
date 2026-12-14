@@ -1,5 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#f3ecdf"/>
-  <circle cx="32" cy="34" r="16" fill="#c2542a"/>
-  <circle cx="32" cy="34" r="8" fill="#f3ecdf"/>
+  <style>
+    svg { color: #fffefa }
+    rect { fill: #40532c }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #24301b }
+      rect { fill: #c8d6ae }
+    }
+  </style>
+  <rect width="64" height="64" rx="14"/>
+  <g transform="rotate(45 32 32)" fill="currentColor">
+    <path d="M32 3Q22 11 32 20Q42 11 32 3M19 14Q17 26 31 29Q30 16 19 14M45 14Q47 26 33 29Q34 16 45 14M19 28Q17 41 31 43Q30 30 19 28M45 28Q47 41 33 43Q34 30 45 28"/>
+    <path d="M32 24V58" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </g>
 </svg>

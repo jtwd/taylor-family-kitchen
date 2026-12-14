@@ -40,7 +40,7 @@ export function RatingButtons({ recipeId, score }: { recipeId: number; score: nu
           );
         })}
       </div>
-      <Feedback error={action.error} message={action.pending ? "Saving rating…" : action.message} />
+      <Feedback pending={action.pending} error={action.error} message={action.pending ? "Saving rating…" : action.message} />
     </fieldset>
   );
 }
@@ -60,7 +60,7 @@ export function RecipeDecision({ id }: { id: number }) {
           Mark as dropped
         </Button>
       </div>
-      <Feedback error={action.error} message={action.pending ? "Saving decision…" : ""} />
+      <Feedback pending={action.pending} error={action.error} message={action.pending ? "Saving decision…" : ""} />
     </div>
   );
 }
