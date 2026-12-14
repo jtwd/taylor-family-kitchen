@@ -15,7 +15,7 @@ export function viewport(width: number) {
   return { width, height: width >= 1024 ? 960 : width === 768 ? 1024 : 844 };
 }
 
-export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>) {
+export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>, readerPort?: number) {
   await withTestSite(async (baseURL, key) => {
     const engine = process.env.TEST_BROWSER || "chromium";
     assert(engine === "chromium" || engine === "firefox" || engine === "webkit", "Unknown TEST_BROWSER");
@@ -50,7 +50,7 @@ export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>) 
     } finally {
       await browser.close();
     }
-  });
+  }, readerPort);
 }
 
 export async function openPage(page: Page, path: string) {

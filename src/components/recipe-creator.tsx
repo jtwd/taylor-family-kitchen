@@ -75,7 +75,9 @@ export function RecipeCreator({ canReadPhotos }: { canReadPhotos: boolean }) {
         images: [{ mediaId }],
         notice: read.title
           ? "Photo attached. Check the details against the original page before saving."
-          : "Photo attached. Enter the recipe by hand, using the full photo as a reference.",
+          : read.configured
+            ? "Photo attached. Automatic reading didn’t work. Use the full photo to check and complete the recipe by hand."
+            : "Photo attached. Enter the recipe by hand, using the full photo as a reference.",
       });
     }, "", false);
   }

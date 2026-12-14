@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import { approvals, management, signOut } from "./family";
 import { editor, imports } from "./editor";
+import { checkPhotoReader } from "./photo";
 import { mondayOnOrBefore, londonToday } from "../src/lib/weeks";
 import {
   button, checkInBrowser, failure, field, heading, link, openPage, proposedWeek, viewport, week, type Kitchen,
@@ -175,4 +176,4 @@ async function test(kitchen: Kitchen) {
   console.log("Passed sign out");
 }
 
-checkInBrowser(test).catch(failure);
+checkInBrowser(test).then(checkPhotoReader).catch(failure);

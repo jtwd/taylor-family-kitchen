@@ -33,7 +33,7 @@ async function waitForApp(server: ChildProcess, base: string) {
  * Never migrate, seed, or send requests to a caller-provided database or app.
  * Each run owns a fresh local cluster, random credentials and a loopback Next server.
  */
-export async function withTestSite(run: (base: string, chefKey: string) => Promise<void>) {
+export async function withTestSite(run: (base: string, chefKey: string) => Promise<void>, readerPort?: number) {
   assert(existsSync(".next/BUILD_ID"), "Run npm run build before the browser checks.");
   // The application explicitly trusts this browser origin. Fail before setup if dev is still running.
   const port = await unusedPort(3000).catch(() => {
@@ -77,7 +77,9 @@ export async function withTestSite(run: (base: string, chefKey: string) => Promi
       JAMES_NAME: "James", CARLA_NAME: "Carla", EDWARD_NAME: "Edward",
       JAMES_EMAIL: "james@example.com", CARLA_EMAIL: "carla@example.com", EDWARD_EMAIL: "edward@example.com",
       MAGIC_LINK_DEV_PREVIEW: "true", RESEND_FROM: "", RESEND_API_KEY: "",
-      RECIPE_VISION_API_KEY: "", RECIPE_VISION_BASE_URL: "", RECIPE_VISION_MODEL: "",
+      RECIPE_VISION_API_KEY: readerPort ? secret() : "",
+      RECIPE_VISION_BASE_URL: readerPort ? `http://${loopback}:${readerPort}` : "",
+      RECIPE_VISION_MODEL: readerPort ? "fixture" : "",
     };
     execFileSync("tsx", ["scripts/migrate.ts"], { env });
     execFileSync("tsx", ["scripts/seed.ts"], { env });
