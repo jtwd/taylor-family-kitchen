@@ -38,7 +38,9 @@ export function scoreLabel(score: string) {
 
 export type LibraryRecipe = Awaited<ReturnType<typeof listRecipes>>[number];
 
-export function matchesRating(recipe: Pick<LibraryRecipe, "ratings">, person: string, score: string) {
+type Rating = Pick<LibraryRecipe["ratings"][number], "userId" | "score">;
+
+export function matchesRating(recipe: { ratings: Rating[] }, person: string, score: string) {
   if (!score) return true;
   const ratings = recipe.ratings.filter(r => !person || r.userId === person);
   if (score === "unrated") return ratings.length === 0;

@@ -14,7 +14,11 @@
     "export:sql": "tsx scripts/export-sql.ts",
     "typecheck": "tsc --noEmit",
     "check:permissions": "tsx scripts/permissions-check.ts",
-    "screenshots": "tsx scripts/screenshots.ts"
+    "screenshots": "tsx scripts/screenshots.ts",
+    "check:permissions:isolated": "tsx tests/permissions.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "check:ui": "tsx tests/workflows.ts",
+    "check:views": "tsx tests/views.ts"
   },
   "dependencies": {
     "better-auth": "^1.4.7",

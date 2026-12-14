@@ -4,7 +4,7 @@ import { addDays, formatWeek } from "./weeks";
 export type Plan = NonNullable<Awaited<ReturnType<typeof findHomePlan>>>;
 export type Slot = Plan["days"][number]["slots"][number];
 
-export function menuDays(plan: Plan) {
+export function menuDays(plan: Pick<Plan, "weekStart" | "days" | "looseSlots">) {
   // Chef may send a meal without a corresponding day of training or prep notes.
   return Array.from({ length: 7 }, (_, dayIndex) => {
     const notes = plan.days.find(day => day.dayIndex === dayIndex);
