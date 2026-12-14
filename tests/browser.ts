@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { chromium, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Page } from "playwright-core";
 import { withTestSite } from "./site";
 
 export const week = "/week/2026-12-14";
@@ -17,10 +17,13 @@ export function viewport(width: number) {
 
 export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>) {
   await withTestSite(async (baseURL, key) => {
-    const browser = await chromium.launch({
+    const engine = process.env.TEST_BROWSER || "chromium";
+    assert(engine === "chromium" || engine === "firefox" || engine === "webkit", "Unknown TEST_BROWSER");
+    const browser = await { chromium, firefox, webkit }[engine].launch(engine === "chromium" ? {
       executablePath: process.env.CHROMIUM_PATH ||
         ["/usr/bin/chromium", "/usr/bin/google-chrome-stable"].find(path => existsSync(path)),
-    });
+    } : {});
+    console.log(`Testing ${engine} ${browser.version()}`);
     const errors: string[] = [];
     try {
       const kitchen: Kitchen = {
@@ -29,7 +32,7 @@ export async function checkInBrowser(test: (kitchen: Kitchen) => Promise<void>) 
             baseURL, viewport: viewport(width), timezoneId: "Europe/London", locale: "en-GB",
             reducedMotion: "reduce",
           });
-          page.on("pageerror", error => errors.push(error.message.split("\n")[0]));
+          page.on("pageerror", error => errors.push(`${new URL(page.url()).pathname} — ${error.message.split("\n")[0]}`));
           page.setDefaultTimeout(8000);
           return page;
         },

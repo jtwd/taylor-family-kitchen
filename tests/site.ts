@@ -48,6 +48,18 @@ export async function withTestSite(run: (base: string, chefKey: string) => Promi
   const pgArgs = ["-D", data, "-w"];
   let started = false;
   let server: ChildProcess | undefined;
+  function cleanUp() {
+    if (started) execFileSync("pg_ctl", [...pgArgs, "-m", "fast", "stop"]);
+    rmSync(directory, { recursive: true, force: true });
+  }
+  // pg_ctl launches a detached server that would otherwise outlive an interrupted check.
+  function interrupt() {
+    server?.kill("SIGTERM");
+    cleanUp();
+    process.exit(1);
+  }
+  process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
   try {
     writeFileSync(pwFile, password, { mode: 0o600 });
     execFileSync("initdb", ["-D", data, "-U", "tester", "--pwfile", pwFile, "--encoding=UTF8",
@@ -84,7 +96,8 @@ export async function withTestSite(run: (base: string, chefKey: string) => Promi
       server.kill("SIGTERM");
       await stopped;
     }
-    if (started) execFileSync("pg_ctl", [...pgArgs, "-m", "fast", "stop"]);
-    rmSync(directory, { recursive: true, force: true });
+    process.off("SIGINT", interrupt);
+    process.off("SIGTERM", interrupt);
+    cleanUp();
   }
 }

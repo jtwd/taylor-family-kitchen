@@ -136,6 +136,15 @@ export async function approvals(owner: Page, kitchen: Kitchen) {
   await button(owner, "Approve this week").waitFor();
   await link(owner, "Shopping list").click();
   await heading(owner, "Your list is empty").waitFor();
+
+  const unreleased = await kitchen.propose("recipes", { title: "Carrot and fennel soup" });
+  await kitchen.propose("plans", {
+    weekStart: "2027-01-04", slots: [{ dayIndex: 0, meal: "dinner", recipeId: unreleased }],
+  });
+  await openPage(child, "/week/2027-01-04?view=changes");
+  assert.equal(await link(child, "Meals").getAttribute("aria-current"), "page");
+  assert.equal(await child.locator(`a[href="/recipes/${unreleased}"]`).count(), 0);
+  assert.equal(await child.getByText("Carrot and fennel soup").count(), 0);
 }
 
 export async function signOut(page: Page) {

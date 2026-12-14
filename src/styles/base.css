@@ -226,6 +226,7 @@ summary::-webkit-details-marker { display: none; }
   position: fixed;
   inset: 0;
   width: min(35rem, 100% - 1.5rem);
+  max-width: none;
   max-height: calc(100dvh - 1.5rem);
   margin: auto;
   color: var(--ink);
@@ -288,6 +289,10 @@ html:has(dialog[open]) { overflow: hidden; }
   .button { padding-inline: var(--space-2); }
   .panel, .notice { padding: var(--space-3); }
   .sheet { width: calc(100% - 1rem); padding-inline: var(--space-2); }
-  .sheet-heading { position: static; }
+  .sheet-heading { position: static; align-items: flex-start; }
+  .sheet-heading .icon-button { flex: none; padding: 0; }
+  .sheet-heading h2 { font-size: 1.2rem; }
+  .sheet .notice { display: block; padding: var(--space-2); }
+  .sheet .notice > svg { display: none; }
   .empty { padding-inline: 0; }
 }

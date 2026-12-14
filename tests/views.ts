@@ -23,8 +23,10 @@ async function layout(page: Page, name: string) {
     )) {
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height || el.classList.contains("sr-only")) continue;
+      // Firefox reports a zero clientWidth for inline links even when their text fits.
+      const width = el.clientWidth || el.offsetWidth;
       if (rect.left < -1 || rect.right > doc.clientWidth + 1 ||
-          (el.matches("button, summary, h1, h2, h3, a") && el.scrollWidth > el.clientWidth + 2)) {
+          (el.matches("button, summary, h1, h2, h3, a") && el.scrollWidth > width + 2)) {
         errors.push(`${el.tagName}.${el.className || el.getAttribute("name") || ""} overflows`);
       }
     }
