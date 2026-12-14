@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { can } from "@/lib/access";
 import { menuDays, weekRange, type Plan } from "@/lib/menu";
+import { menuRecipeIndex } from "@/lib/service";
 import { PLAN_LABEL, type PlanStatus, type Role } from "@/lib/types";
 import { addDays, formatDay, londonToday, mondayOnOrBefore } from "@/lib/weeks";
 import { Dialog } from "./dialog";
@@ -57,19 +58,55 @@ const sections = [
   { view: "changes", icon: MessagesSquare, label: "Changes" },
 ];
 
-export function MenuPage({ plan, role, week, query }: Props) {
-  const view = sections.find(section => section.view === query.view)?.view ?? "meals";
-  const current = week === mondayOnOrBefore(londonToday());
+async function menuWithRecipes(plan: Plan, role: Role) {
+  const days = menuDays(plan);
+  const slots = days.flatMap(day => day.slots);
+  const needed = slots.some(slot => slot.recipeId && (
+    role === "child" || !slot.title || (slot.meal === "dinner" && !slot.mediaId)
+  ));
+  if (!needed) return days;
+
+  const ids = slots.flatMap(slot => slot.recipeId ? [slot.recipeId] : []);
+  const recipes = await menuRecipeIndex(ids, role);
+  return days.map(day => ({
+    ...day,
+    slots: day.slots.map(slot => {
+      if (!slot.recipeId) return slot;
+      const recipe = recipes.get(slot.recipeId);
+      // A child's menu must not point to an inaccessible proposal.
+      if (!recipe) return { ...slot, recipeId: null };
+      const usePhoto = slot.meal === "dinner" && !slot.mediaId;
+      return {
+        ...slot,
+        title: slot.title || recipe.title,
+        mediaId: usePhoto ? recipe.mediaId : slot.mediaId,
+        photoCredit: usePhoto ? recipe.credit ?? slot.photoCredit : slot.photoCredit,
+      };
+    }),
+  }));
+}
+
+function heading(week: string, monday: string) {
+  if (week === monday) return "This week’s";
+  if (week === addDays(monday, 7)) return "Next week’s";
+  if (week === addDays(monday, -7)) return "Last week’s";
+  return week > monday ? "Upcoming" : "Past";
+}
+
+export async function MenuPage({ plan, role, week, query }: Props) {
+  const monday = mondayOnOrBefore(londonToday());
   const canCreate = can(role, "createPlan");
   const canSuggest = can(role, "suggestPlan") && plan?.status !== "approved";
   const weekUrl = `/week/${week}`;
   const changes = canSuggest || Boolean(plan?.suggestions.length);
-  const days = plan && menuDays(plan);
+  const available = sections.filter(section => section.view !== "changes" || changes);
+  const view = available.find(section => section.view === query.view)?.view ?? "meals";
+  const days = plan && (view === "meals" || view === "changes" ? await menuWithRecipes(plan, role) : []);
   return (
     <>
       <header className="week-heading">
         <div>
-          <h1>{current ? "This week’s" : "Weekly"} <em>menu</em></h1>
+          <h1>{heading(week, monday)} <em>menu</em></h1>
           {plan && (
             <div className="week-status" role="status">
               <PlanStatusText status={plan.status} approver={plan.approvedByName} />
@@ -81,9 +118,9 @@ export function MenuPage({ plan, role, week, query }: Props) {
       </header>
 
       {!plan || !days ? (
-        <section className="section" id={current ? "today" : undefined}>
+        <section className="section" id={week === monday ? "today" : undefined}>
           <EmptyState icon={<CalendarPlus aria-hidden="true" />} title="No menu for this week yet">
-            {canCreate ? <NewWeekForm week={week} /> : <p>Check back when a week has been planned.</p>}
+            {canCreate ? <NewWeekForm key={week} week={week} /> : <p>Check back when a week has been planned.</p>}
             <Link className="text-link" href="/">Go to the main menu</Link>
           </EmptyState>
         </section>
@@ -91,7 +128,7 @@ export function MenuPage({ plan, role, week, query }: Props) {
         <>
           <div className="week-tools">
             <nav className="menu-tabs" aria-label="On this plan">
-              {sections.filter(section => section.view !== "changes" || changes).map(({ view: key, label, icon: Icon }) => (
+              {available.map(({ view: key, label, icon: Icon }) => (
                 <Link href={key === "meals" ? weekUrl : `${weekUrl}?view=${key}`} key={key}
                   aria-current={view === key ? "page" : undefined} scroll={false}>
                   <Icon aria-hidden="true" />{label}
@@ -100,7 +137,7 @@ export function MenuPage({ plan, role, week, query }: Props) {
               ))}
             </nav>
             {(canCreate || plan.heroMediaId || plan.heroCredit) && (
-              <Dialog title="Week details" className="icon-button week-options" label="Week details"
+              <Dialog key={week} title="Week details" className="icon-button week-options" label="Week details"
                 trigger={<><Ellipsis aria-hidden="true" /><span>Week details</span></>}>
                 <div className="stack">
                   {plan.heroMediaId && (
@@ -109,6 +146,7 @@ export function MenuPage({ plan, role, week, query }: Props) {
                       {plan.heroCredit && <figcaption className="credit">{plan.heroCredit}</figcaption>}
                     </figure>
                   )}
+                  {!plan.heroMediaId && plan.heroCredit && <p className="credit">{plan.heroCredit}</p>}
                   <h3>{weekRange(week)}</h3>
                   <PlanStatusText status={plan.status} approver={plan.approvedByName} />
                   {can(role, "reopenPlan") && plan.status === "approved" && <PlanAction id={plan.id} reopen />}
@@ -143,7 +181,7 @@ export function MenuPage({ plan, role, week, query }: Props) {
               }))} canDecide={can(role, "resolveSuggestion")} />
             </section>
           ) : (
-            <section className="week-grid" aria-label="Meals by day">
+            <section id="meals" className="week-grid" aria-label="Meals by day">
               {days.map(day => <DailyMenu key={day.date} day={day} />)}
             </section>
           )}

@@ -180,7 +180,21 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
   .day-details { min-height: 3rem; }
 }
 
-@container app (max-width: 42rem) {
+/* Keep all three meal rows in view on short laptop screens. */
+@media (max-height: 56rem) {
+  @container app (min-width: 76rem) {
+    .page:has(.week-heading) { padding-block-start: var(--space-5); }
+    .week-heading h1 { font-size: clamp(2.5rem, 6vh, 3rem); }
+    .week-status { margin-top: var(--space-2); }
+    .week-tools { margin-top: var(--space-3); }
+    .week-grid { margin-top: var(--space-4); }
+    .day-photo { aspect-ratio: 1.55; }
+    .meal { padding-block: var(--space-2); }
+    .meal h3 { margin-bottom: var(--space-1); }
+  }
+}
+
+@container app (max-width: 41.999rem) {
   .week-heading { gap: var(--space-3); }
   .meal { padding-block: 0.55rem; }
   .day > h2 { padding-block: var(--space-3); }

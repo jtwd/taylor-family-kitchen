@@ -86,10 +86,22 @@ export async function approvals(owner: Page, kitchen: Kitchen) {
 
   const plan = await kitchen.propose("plans", {
     weekStart: "2026-12-21",
-    slots: [{ dayIndex: 0, meal: "dinner", recipeId: proposal, title: "Lemon risotto" }],
+    slots: [
+      { dayIndex: 0, meal: "dinner", recipeId: proposal },
+      { dayIndex: 1, meal: "dinner", recipeId: 3 },
+    ],
+    days: [{ dayIndex: 2, jamesFibreG: 24 }],
   });
   await openPage(adult, proposedWeek);
   await link(adult, "Dinner Lemon risotto").waitFor();
+  const roast = link(adult, "Dinner Sunday roast chicken");
+  await roast.locator("img").waitFor();
+  await button(adult, "Day details for Tuesday 22").click();
+  await adult.getByRole("dialog").locator(".credit").filter({ hasText: "BBC" }).waitFor();
+  await adult.keyboard.press("Escape");
+  await button(adult, "Day details for Wednesday 23").click();
+  await adult.getByRole("dialog").getByText("24 g").waitFor();
+  await adult.keyboard.press("Escape");
   assert.equal(await button(adult, "Approve this week").count(), 0);
   await link(adult, "Suggest a change").click();
   await adult.getByLabel("Which meal?").selectOption({ index: 1 });

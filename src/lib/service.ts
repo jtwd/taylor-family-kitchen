@@ -17,6 +17,7 @@ import {
   type Meal,
   type Nutrition,
   type RecipeStatus,
+  type Role,
   type SourceKind,
 } from "@/lib/types";
 import { isEdwardWeek, isMonday, londonToday, mondayOnOrBefore, weekRelation } from "@/lib/weeks";
@@ -532,6 +533,19 @@ export async function listAllowlist() {
 
 export async function listFamily() {
   return db.select({ id: user.id, name: user.name, role: user.role }).from(user).orderBy(user.name);
+}
+
+/** Only the menu needs a display fallback for Chef slots that link to a recipe by ID. */
+export async function menuRecipeIndex(ids: number[], role: Role) {
+  const rows = await db
+    .selectDistinctOn([recipes.id], {
+      id: recipes.id, title: recipes.title, mediaId: recipeImages.mediaId, credit: recipeImages.credit,
+    })
+    .from(recipes)
+    .leftJoin(recipeImages, eq(recipeImages.recipeId, recipes.id))
+    .where(and(inArray(recipes.id, ids), role === "child" ? ne(recipes.status, "proposed") : undefined))
+    .orderBy(recipes.id, recipeImages.position, recipeImages.id);
+  return new Map(rows.map(recipe => [recipe.id, recipe]));
 }
 
 export async function findHomePlan() {

@@ -38,11 +38,11 @@ function Dinner({ slot, today }: { slot?: Slot; today: boolean }) {
         <div className="day-photo meal-art" aria-hidden="true"><CookingPot /></div>
       )}
       <div className="meal meal-dinner">
-          <h3 className="eyebrow">
-            <Moon aria-hidden="true" size={16} />Dinner
-            {slot?.recipeId && <ArrowUpRight aria-hidden="true" size={18} />}
-          </h3>
-          <p>{main}{sides && <><span className="sr-only">{name[split] === "," ? ", " : " "}</span>
+        <h3 className="eyebrow">
+          <Moon aria-hidden="true" size={16} />Dinner
+          {slot?.recipeId && <ArrowUpRight aria-hidden="true" size={18} />}
+        </h3>
+        <p>{main}{sides && <><span className="sr-only">{name[split] === "," ? ", " : " "}</span>
             <span className="sides">{sides}</span></>}</p>
       </div>
     </>
@@ -50,6 +50,16 @@ function Dinner({ slot, today }: { slot?: Slot; today: boolean }) {
   return slot?.recipeId
     ? <Link href={`/recipes/${slot.recipeId}`} className="featured-meal">{dish}</Link>
     : <div className="featured-meal">{dish}</div>;
+}
+
+function dayNutrients(notes: MenuDay["notes"]) {
+  return [
+    ["Energy", notes?.jamesKcal, "kcal", "2,300 kcal"],
+    ["Protein", notes?.jamesProteinG, "g", "160 g"],
+    ["Carbohydrate", notes?.jamesCarbsG, "g"],
+    ["Fat", notes?.jamesFatG, "g"],
+    ["Fibre", notes?.jamesFibreG, "g"],
+  ] as const;
 }
 
 export function DailyMenu({ day }: { day: MenuDay }) {
@@ -79,7 +89,7 @@ export function DailyMenu({ day }: { day: MenuDay }) {
           {notes?.prepNote && <p className="hint">{notes.prepNote}</p>}
         </div>
       )}
-      {(slots.length > 0 || notes?.training || notes?.jamesKcal != null) && (
+      {(slots.length > 0 || notes?.training || dayNutrients(notes).some(([, value]) => value != null)) && (
         <Dialog className="day-details text-link" label={`Day details for ${title}`}
           trigger={<>Day details <ChevronRight aria-hidden="true" /></>} title={`${weekday(date)}, ${formatWeek(date)}`}>
           <DayDetails day={day} />
@@ -91,13 +101,7 @@ export function DailyMenu({ day }: { day: MenuDay }) {
 
 function DayDetails({ day }: { day: MenuDay }) {
   const { notes } = day;
-  const nutrients = [
-    ["Energy", notes?.jamesKcal, "kcal", "2,300 kcal"],
-    ["Protein", notes?.jamesProteinG, "g", "160 g"],
-    ["Carbohydrate", notes?.jamesCarbsG, "g"],
-    ["Fat", notes?.jamesFatG, "g"],
-    ["Fibre", notes?.jamesFibreG, "g"],
-  ] as const;
+  const nutrients = dayNutrients(notes);
   return (
     <div className="flow day-notes">
       {notes?.training && <p className="muted">Training · {notes.training}</p>}

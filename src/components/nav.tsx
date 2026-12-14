@@ -2,7 +2,7 @@
 
 import { BookOpen, CalendarDays, ChevronDown, ClipboardCheck, LogOut, Plus, UsersRound, Wheat } from "lucide-react";
 import { Link } from "@/components/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
 import { can } from "@/lib/access";
@@ -13,6 +13,21 @@ import { useAction } from "./use-action";
 export function Navigation({ role, name }: { role: Role; name: string }) {
   const path = usePathname();
   const navigation = useRef<HTMLElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (path !== "/" && !path.startsWith("/week/")) return;
+    // The original planner used fragment links for these now separate views.
+    function followBookmark() {
+      const url = new URL(window.location.href);
+      if (url.hash !== "#shopping" && url.hash !== "#edward") return;
+      url.searchParams.set("view", url.hash.slice(1));
+      router.replace(path + url.search);
+    }
+    followBookmark();
+    window.addEventListener("hashchange", followBookmark);
+    return () => window.removeEventListener("hashchange", followBookmark);
+  }, [path, router]);
 
   useEffect(() => {
     // Browsers sometimes leave a partly visible field underneath the fixed mobile bar.

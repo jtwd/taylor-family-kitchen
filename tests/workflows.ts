@@ -4,7 +4,7 @@ import { approvals, management, signOut } from "./family";
 import { editor, imports } from "./editor";
 import { mondayOnOrBefore, londonToday } from "../src/lib/weeks";
 import {
-  button, checkInBrowser, failure, field, heading, link, openPage, proposedWeek, signIn, viewport, week, type Kitchen,
+  button, checkInBrowser, failure, field, heading, link, openPage, proposedWeek, viewport, week, type Kitchen,
 } from "./browser";
 
 async function authentication(page: Page) {
@@ -49,6 +49,12 @@ async function menu(page: Page) {
   await link(page, "Next week").click();
   await heading(page, "No menu for this week yet").waitFor();
   await page.waitForURL(`**${proposedWeek}`, { waitUntil: "networkidle" });
+  await link(page, "Next week").click();
+  await page.waitForURL("**/week/2026-12-28", { waitUntil: "networkidle" });
+  assert.equal(await page.getByLabel("Week starting on Monday").inputValue(), "2026-12-28");
+  await link(page, "Previous week").click();
+  await page.waitForURL(`**${proposedWeek}`, { waitUntil: "networkidle" });
+  assert.equal(await page.getByLabel("Week starting on Monday").inputValue(), "2026-12-21");
   await link(page, "Previous week").click();
   await target.waitFor();
   await page.waitForURL(`**${week}`, { waitUntil: "networkidle" });
@@ -56,7 +62,9 @@ async function menu(page: Page) {
   const monday = mondayOnOrBefore(londonToday());
   if (week.endsWith(monday)) await page.locator('[aria-current="date"]').waitFor();
   else await page.waitForURL(`**/week/${monday}#today`);
-  await openPage(page, week);
+  await openPage(page, week + "#shopping");
+  await heading(page, "Shopping list").waitFor();
+  assert.equal(await link(page, "Shopping list").getAttribute("aria-current"), "page");
   await link(page, "For Edward").click();
   const first = page.locator(".tweak-item").first();
   await first.getByRole("button", { name: "He’ll eat this" }).click();
