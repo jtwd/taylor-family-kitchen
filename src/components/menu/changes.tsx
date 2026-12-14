@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { CalendarPlus, Check, CircleCheck, RotateCcw, Send, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { isMonday } from "@/lib/weeks";
+import { ActionGroup } from "../action-group";
 import { Button, Feedback } from "../ui";
 import { request, useAction } from "../use-action";
 
@@ -104,7 +105,7 @@ type Suggestion = { id: number; author: string; body: string; status: string; me
 
 export function Suggestions({ items, canDecide }: { items: Suggestion[]; canDecide: boolean }) {
   if (!items.length) return <p className="muted">No changes suggested yet.</p>;
-  return <ul role="list">{items.map(item => <li key={item.id} className="review-item">
+  return <ActionGroup><ul role="list">{items.map(item => <li key={item.id} className="review-item">
     <div className="flow">
       <p><strong>{item.author}</strong> · {item.meal || "Whole week"}</p>
       <p className="prose">{item.body}</p>
@@ -114,13 +115,14 @@ export function Suggestions({ items, canDecide }: { items: Suggestion[]; canDeci
         {item.status === "pending" ? "Waiting for James" : item.status === "accepted" ? "Accepted" : "Rejected"}
       </span>
     )}
-  </li>)}</ul>;
+  </li>)}</ul></ActionGroup>;
 }
 
 export function SuggestionDecision({ id }: { id: number }) {
   const action = useAction();
   function decide(accept: boolean) {
-    action.run(() => request(`/api/app/suggestions/${id}`, { accept }));
+    action.run(() => request(`/api/app/suggestions/${id}`, { accept }),
+      accept ? "Suggestion accepted." : "Suggestion rejected.");
   }
   return (
     <div>

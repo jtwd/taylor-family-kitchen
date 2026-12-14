@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useGroupResult } from "./action-group";
 
 export async function request<T = unknown>(path: string, body?: object, method = "POST"): Promise<T> {
   const isUpload = body instanceof FormData;
@@ -26,6 +27,7 @@ export function errorText(error: unknown) {
 /** Keep controls pending through the server refresh, and expose recoverable failures in place. */
 export function useAction() {
   const router = useRouter();
+  const report = useGroupResult();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -38,10 +40,12 @@ export function useAction() {
   function run(action: () => Promise<unknown>, success = "", refresh = true) {
     if (pending) return;
     clear();
+    report?.("");
     startTransition(async () => {
       try {
         await action();
-        setMessage(success);
+        if (report) report(success);
+        else setMessage(success);
         if (refresh) router.refresh();
       } catch (reason) {
         setError(errorText(reason));

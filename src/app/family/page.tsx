@@ -1,31 +1,49 @@
 import { redirect } from "next/navigation";
-import { AllowlistForm, RemovePerson } from "@/components/widgets";
+import { ActionGroup } from "@/components/action-group";
+import { MemberForm, RemoveMember, RoleGuide } from "@/components/family";
+import { PageHeading } from "@/components/ui";
+import { can } from "@/lib/access";
 import { listAllowlist, pageActor } from "@/lib/service";
 
-const ROLE_LABEL = { owner: "Owner", adult: "Adult", child: "Child" };
+export const metadata = { title: "Family access" };
 
 export default async function FamilyPage() {
   const actor = await pageActor();
-  if (actor.role !== "owner") redirect("/");
+  if (!can(actor.role, "manageAllowlist")) redirect("/");
   const people = await listAllowlist();
   return (
-    <>
-      <h1 className="display" style={{ fontSize: "2.4rem" }}>
-        Family
-      </h1>
-      <p className="muted">Only these emails can sign in. There are no passwords.</p>
-      {people.map((person) => (
-        <article key={person.email} className="card">
-          <strong>{person.name}</strong>
-          <p className="muted" style={{ margin: "4px 0" }}>
-            {person.email} · {ROLE_LABEL[person.role as keyof typeof ROLE_LABEL] ?? person.role}
-            {person.joined ? "" : " · hasn't signed in yet"}
-          </p>
-          <RemovePerson email={person.email} />
-        </article>
-      ))}
-      <h2>Invite someone</h2>
-      <AllowlistForm />
-    </>
+    <div className="management">
+      <PageHeading title={<>Family <em>access</em></>}
+        description="Only these email addresses can request a sign-in link." />
+      <div className="family-layout">
+        <section>
+          <h2 className="sr-only">Family members</h2>
+          <ActionGroup>
+            <MemberForm emails={people.map(person => person.email)} />
+            <ul role="list" className="people">
+              {people.map(({ email, name, role, joined }) => (
+                <li className="member" key={email}>
+                  <span className="initial" data-initial={name.slice(0, 1).toUpperCase()} aria-hidden="true" />
+                  <div>
+                    <h3>{name}</h3>
+                    <p className="muted">{email}</p>
+                    <p className="fine"><strong>{role[0].toUpperCase() + role.slice(1)}</strong>
+                      {!joined && " · Hasn’t signed in yet"}</p>
+                  </div>
+                  <div className="row">
+                    <MemberForm member={{ name, email, role }} />
+                    <RemoveMember email={email} name={name} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </ActionGroup>
+        </section>
+        <aside className="roles flow" aria-labelledby="roles-title">
+          <h2 id="roles-title">Family roles</h2>
+          <RoleGuide />
+        </aside>
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUpRight, CookingPot, Pencil, Timer, Users } from "lucide-react";
 import Link from "next/link";
+import { ActionGroup } from "@/components/action-group";
 import { CookAlong } from "@/components/cook-along";
 import { Estimate, RatingButtons, RecipeDecision } from "@/components/recipe-actions";
 import { RecipeArt } from "@/components/recipe-art";
@@ -43,7 +44,9 @@ export default async function RecipePage({ params }: PageProps) {
             {recipe.tags.map(tag => <li key={tag}><Link href={libraryUrl({ tag })}>{tag}</Link></li>)}
           </ul>}
           <Source recipe={recipe} />
-          {proposed && can(actor.role, "decideRecipe") && <RecipeDecision id={recipe.id} />}
+          <ActionGroup>
+            {proposed && can(actor.role, "decideRecipe") && <RecipeDecision id={recipe.id} />}
+          </ActionGroup>
         </div>
       </header>
 

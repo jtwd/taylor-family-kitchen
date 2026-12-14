@@ -50,7 +50,7 @@ export function RecipeDecision({ id }: { id: number }) {
   function decide(approve: boolean) {
     action.run(() => request(`/api/app/recipes/${id}/decision`, {
       approve, status: approve ? "would_like" : undefined,
-    }));
+    }), approve ? "Recipe added to the library." : "Recipe marked as dropped.");
   }
   return (
     <div>
