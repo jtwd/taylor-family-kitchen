@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RecipeDecision } from "@/components/widgets";
+import { RecipeDecision } from "@/components/recipe-actions";
 import { pageActor, queueData } from "@/lib/service";
 import { PLAN_LABEL, type PlanStatus } from "@/lib/types";
 import { formatWeek } from "@/lib/weeks";

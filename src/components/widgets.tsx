@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SCORE_LABEL } from "@/lib/types";
 
 async function post(url: string, body?: unknown, method = "POST") {
   const response = await fetch(url, {
@@ -13,78 +12,6 @@ async function post(url: string, body?: unknown, method = "POST") {
   const data = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) throw new Error(data.error || "That didn't work.");
   return data;
-}
-
-export function RatingButtons({ recipeId, score }: { recipeId: number; score: number | null }) {
-  const router = useRouter();
-  const [current, setCurrent] = useState(score);
-  const [error, setError] = useState("");
-  const choices = [1, 2, 3, 0];
-  return (
-    <div>
-      <div className="row">
-        {choices.map((value) => (
-          <button
-            key={value}
-            type="button"
-            className={current === value ? "score on" : "score"}
-            onClick={async () => {
-              const next = current === value ? null : value;
-              setError("");
-              try {
-                await post("/api/app/ratings", { recipeId, score: next });
-                setCurrent(next);
-                router.refresh();
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "That didn't work.");
-              }
-            }}
-          >
-            {SCORE_LABEL[value]}
-          </button>
-        ))}
-      </div>
-      {error ? <p className="error">{error}</p> : null}
-    </div>
-  );
-}
-
-export function RecipeDecision({ id }: { id: number }) {
-  const router = useRouter();
-  const [error, setError] = useState("");
-  return (
-    <div className="row">
-      <button
-        className="good"
-        type="button"
-        onClick={async () => {
-          try {
-            await post(`/api/app/recipes/${id}/decision`, { approve: true, status: "would_like" });
-            router.refresh();
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "That didn't work.");
-          }
-        }}
-      >
-        Add to the library
-      </button>
-      <button
-        className="no"
-        type="button"
-        onClick={async () => {
-          try {
-            await post(`/api/app/recipes/${id}/decision`, { approve: false });
-            router.refresh();
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "That didn't work.");
-          }
-        }}
-      >
-        Drop it
-      </button>
-      {error ? <p className="error">{error}</p> : null}
-    </div>
-  );
 }
 
 export function AllowlistForm() {
