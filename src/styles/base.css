@@ -260,3 +260,18 @@ html:has(dialog[open]) { overflow: hidden; }
   button:disabled { color: GrayText; }
   .sheet::backdrop { background: Canvas; opacity: 0.8; }
 }
+
+.food-photo {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1.5;
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+}
+.food-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The original library scans include a thin paper edge. */
+  transform: scale(1.09);
+}

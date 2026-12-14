@@ -63,7 +63,11 @@
 .sections a[aria-current] { color: var(--brand); border-color: currentColor; font-weight: 650; }
 .sections a:hover { color: var(--brand-hover); background: var(--selected); }
 .sections a:focus-visible { outline-offset: -4px; }
-.wide-label, .account-name { display: none; }
+.wide-label { display: none; }
+.initial::before { content: attr(data-initial); }
+@media (max-width: 35.999rem) {
+  .account-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
 .account { position: relative; }
 .account summary {
   min-height: var(--target);

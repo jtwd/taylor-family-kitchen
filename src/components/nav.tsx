@@ -72,8 +72,9 @@ function Account({ name, role }: { name: string; role: Role }) {
           event.currentTarget.querySelector("summary")?.focus();
         }
       }}>
-      <summary aria-label={`Account for ${name}`}>
-        <span className="initial" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+      <summary>
+        <span className="initial" aria-hidden="true" data-initial={name.slice(0, 1).toUpperCase()} />
+        <span className="sr-only">Account for </span>
         <span className="account-name">{name}</span>
         <ChevronDown aria-hidden="true" size={16} />
       </summary>
