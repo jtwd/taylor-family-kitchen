@@ -261,6 +261,14 @@ export async function addImageFromUrl(actor: Actor, recipeId: number, url: strin
   return mediaId;
 }
 
+/** Page-only metadata keeps filter options stable without changing either recipes API. */
+export async function libraryIndex(actor: Actor) {
+  return db
+    .select({ id: recipes.id, tags: recipes.tags, prepMinutes: recipes.prepMinutes, cookMinutes: recipes.cookMinutes })
+    .from(recipes)
+    .where(actor.kind === "user" && actor.role === "child" ? ne(recipes.status, "proposed") : undefined);
+}
+
 export async function listRecipes(actor: Actor, filters: {
   q?: string;
   tag?: string;
