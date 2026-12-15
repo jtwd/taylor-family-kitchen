@@ -4,8 +4,10 @@ import { db, pg } from "../src/db";
 import {
   allowlist,
   mealPlans,
+  mealSlotPeople,
   mealSlots,
   media,
+  nutritionGoals,
   planDays,
   recipeImages,
   recipes,
@@ -13,6 +15,7 @@ import {
   edwardTweaks,
   user,
 } from "../src/db/schema";
+import { recommendedFor } from "../src/lib/goals";
 import { blankNutrition } from "../src/lib/types";
 import { parseLibraryExport } from "../src/lib/parse-library";
 import { WEEK } from "./week-data";
@@ -79,6 +82,10 @@ for (const person of people) {
     .insert(allowlist)
     .values({ email, name, role: person.role })
     .onConflictDoUpdate({ target: allowlist.email, set: { name, role: person.role } });
+  const goal = recommendedFor(name);
+  if (goal) {
+    await db.insert(nutritionGoals).values({ userId: person.id, ...goal }).onConflictDoNothing();
+  }
 }
 
 const slugToId = new Map<string, number>();
@@ -243,6 +250,17 @@ if (!existingPlan.length) {
   for (const [position, body] of WEEK.tweaks.entries()) {
     await db.insert(edwardTweaks).values({ planId, body, position, decision: "pending" });
   }
+  // The shared Monday roast stays for the household. This plate is the deck note
+  // “Edward: no gravy, a few carrots.” It is not one of the original 18 entries.
+  const [plate] = await db.insert(mealSlots).values({
+    planId,
+    dayIndex: 0,
+    meal: "dinner",
+    audience: "selected",
+    title: "Roast chicken, roast potatoes, carrots and peas, no gravy",
+    notes: "Edward's plate, from the note on the shared roast.",
+  }).returning({ id: mealSlots.id });
+  await db.insert(mealSlotPeople).values({ slotId: plate.id, userId: "user_edward" });
   console.log(`Seeded approved plan w/c ${WEEK.weekStart}.`);
 } else {
   console.log("Week plan already present; left it as it is.");

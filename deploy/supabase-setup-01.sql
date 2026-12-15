@@ -925,7 +925,7 @@ insert into meal_slots (
   null, 604, 38, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -945,7 +945,7 @@ insert into meal_slots (
   'Carla has no packed lunch today.', 690, 48, 10,
   true, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -965,7 +965,7 @@ insert into meal_slots (
   'Edward: no gravy, a few carrots.', 779, 54, null,
   false, false,
   2, 'Photo: BBC Food, slow-cooked roast chicken (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1000,7 +1000,7 @@ insert into meal_slots (
   null, 569, 33, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1020,7 +1020,7 @@ insert into meal_slots (
   null, 752, 49, 10,
   true, true,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1040,7 +1040,7 @@ insert into meal_slots (
   'Edward: plain chicken and rice, a few carrots.', 799, 58, null,
   false, false,
   3, 'Photo: BBC Good Food, Thai red chicken curry (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1075,7 +1075,7 @@ insert into meal_slots (
   null, 695, 42, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1095,7 +1095,7 @@ insert into meal_slots (
   '5 minutes, no cooking.', 800, 63, 5,
   true, true,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1115,7 +1115,7 @@ insert into meal_slots (
   'Edward: his own plain pepperoni pizza, a few broccoli florets.', 787, 36, null,
   false, false,
   4, 'Photo: BBC Food, quick pepperoni pizza (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1150,7 +1150,7 @@ insert into meal_slots (
   null, 536, 29, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1170,7 +1170,7 @@ insert into meal_slots (
   'Reheat in 5 minutes.', 865, 65, 5,
   true, true,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -1190,7 +1190,7 @@ insert into meal_slots (
   'Edward: plain chicken and cheese in a toasted wrap.', 775, 65, null,
   false, false,
   5, 'Photo: BBC Food, easy chicken fajitas (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,

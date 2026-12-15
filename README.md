@@ -8,7 +8,7 @@ A weekly menu and shared recipe book for a family in Devizes. Built with Next.js
 
 ## Using the kitchen
 
-- **Weekly menu** opens the current London week, then the next available week or the latest recorded one. Use the arrows to move a week at a time. **Today** returns to the current week and day. **Day details** brings up preparation, nutrition, training, family notes and photo credits. **Week details** contains the cover, its credit and any available draft or reopening controls.
+- **Weekly menu** opens the current London week, then the next available week or the latest recorded one. Use the arrows to move a week at a time. **Today** returns to the current week and day. Signed in, the week shows your own breakfast, lunch and dinner. James can switch to Carla, Edward or everyone. **Today’s nutrition** compares that day’s plates with your daily goals. **Day details** brings up preparation, nutrition, training, family notes and photo credits. **Week details** contains the cover, its credit and any available draft or reopening controls.
 - **Shopping list** groups ingredients by recipe or alphabetically. Tick an item to save it for everyone. Hide bought items to work through what remains.
 - **Recipes** searches names, descriptions, ingredients and family variations. Combine a status, tag, family member and rating. Clear individual filters or reset them all. Switching between grid and list keeps the search.
 - **Cook** jumps to the ingredient checklist on small screens. Tick off ingredients and numbered steps independently. Those ticks last for the open recipe. Family ratings are saved separately. Choosing the same rating again clears it.
@@ -31,6 +31,7 @@ Sign-in uses a single-use email link. Only addresses on the family list can sign
 | Tick shopping items and record decisions for Edward | Yes | Yes | — |
 | Accept or reject suggestions, approve or reopen a week | Yes | — | — |
 | Manage the family list and roles | Yes | — | — |
+| Edit each person’s daily nutrition goals | Yes | — | — |
 | Delete a recipe via the app API | Yes | — | — |
 
 A menu starts as **Draft** or **Proposed**. A new suggestion moves it to **Changes suggested**. An owner can approve the week once every suggestion has a decision. To change an approved week, reopen it as a draft.
@@ -110,6 +111,8 @@ Project ref `qjpjabqdhywrfdaggwxx` in `eu-west-2`. The deploy machine applies SQ
 
 The app connects as the database owner through the transaction pooler. Row level security is enabled and there are no policies for the Data API, so the anon key cannot read the tables. Do not put `DATABASE_URL` in a `NEXT_PUBLIC_` variable.
 
+After the setup files, apply [`src/db/sql/0002_person_meals.sql`](src/db/sql/0002_person_meals.sql) in the Supabase SQL editor. It adds per-person meals and daily nutrition goals. Existing plates, including the 18 entries on plan 1 for the week of 14 December 2026, stay shared. Running it again does not overwrite goals you have edited. `npm run migrate` applies it locally with the rest of `src/db/sql`.
+
 ### Vercel
 
 Import the git repository on the Hobby plan.
@@ -158,7 +161,19 @@ There is a small table in `src/lib/nutrition.ts` of rounded typical values per 1
 
 ## Plans, Edward, and the shopping list
 
-The shopping list adds up the ingredients of each recipe on the plan once. A leftover lunch does not add the recipe a second time. Breakfasts that are not saved as recipes are not on that list. The Asda order from the 14 December deck, including the prices in pounds, is kept under the list.
+A meal is either shared by everyone or assigned to named people. A person’s own plate for that breakfast, lunch or dinner replaces the shared one on their plan. James can still open **Everyone** and see the household, with each separate plate named under the shared meal. Other people only see their own plan. The shopping list adds up the ingredients of each recipe on the plan once, including a plate that only one person eats. A leftover lunch does not add the recipe a second time. Breakfasts that are not saved as recipes are not on that list. The Asda order from the 14 December deck, including the prices in pounds, is kept under the list.
+
+**Today’s nutrition** adds the day’s plates for the person you are viewing. A recipe contributes its per-serving nutrition. A meal that is not a recipe can still contribute the kcal and protein stored on that plate. A nutrient with no figure is **No data for …**, not zero. The bar is that total against the person’s daily goal. **Short by** and **over** mark a miss. **On track**, **Met** and **Within limit** mark a hit. A goal of “about” allows 10% either side. “At least” only flags a shortfall. “Up to” only flags an excess.
+
+James edits the goals under **Family**. The starting figures are in `src/lib/goals.ts`, with the publication each one comes from:
+
+| Person | Energy | Protein | Carbohydrate | Fat | Fibre | Sugars | Salt |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| James | 2,300 kcal | 160 g | 255 g | 70 g | at least 30 g | — | — |
+| Carla | 2,000 kcal | at least 50 g | at least 260 g | up to 70 g | at least 30 g | up to 90 g | up to 6 g |
+| Edward | 2,500 kcal | at least 42.1 g | at least 333 g | up to 97 g | at least 25 g | up to 33 g free sugars | up to 6 g |
+
+James’s row is his training plan. Carla’s is the UK Reference Intake for an average adult woman, plus the 30 g adult fibre recommendation from SACN. Edward’s is the PHE 2016 government dietary recommendations for a boy aged 11–14. Edward’s sugar goal is free sugars; a recipe may list total sugars, and the chart says so.
 
 On an Edward week the plan can carry **For Edward** James and Carla tick each one as accepted or refused. The week of 14 December also has a short comparison with UK guidance for a boy of 11 to 14 (PHE Government Dietary Recommendations 2016, plus the NHS vitamin D supplement from October to March). The deck's own figures are behind "Figures from the deck".
 
@@ -214,16 +229,21 @@ Replace the host and key in the examples. Ids are numbers.
     "meal": "dinner",
     "recipeId": 3,
     "title": "Sunday roast chicken",
-    "notes": "Edward: no gravy.",
+    "notes": "Gravy on the side.",
     "kcal": 779,
     "proteinG": 54
+  }, {
+    "dayIndex": 0,
+    "meal": "dinner",
+    "title": "Chicken and roast potatoes, no gravy",
+    "for": ["Edward"]
   }]
 }
 ```
 
-`weekStart` must be a Monday. `dayIndex` 0 is Monday and 6 is Sunday. `meal` is `breakfast`, `lunch` or `dinner`. On an Edward week, weekday lunches are marked as school unless you set `edwardAtSchool` yourself. Set `carlaPreppedNightBefore` on the lunches she packed the night before. If a plan already exists for that Monday, the call returns 409. Chef cannot overwrite an approved week.
+`weekStart` must be a Monday. `dayIndex` 0 is Monday and 6 is Sunday. `meal` is `breakfast`, `lunch` or `dinner`. Leave `for` out, or send `"everyone"`, for a plate the whole household shares. `for` can be one name or a list of names, email addresses or user ids (`["Edward", "Carla"]`). That plate is only for those people, and it overrides the shared plate when they look at their plan. Two shared plates for the same meal are rejected, and a person can only be named once for that meal. On an Edward week, weekday lunches are marked as school unless you set `edwardAtSchool` yourself. A plate for named people is not marked as school unless you set it. Set `carlaPreppedNightBefore` on the lunches she packed the night before. If a plan already exists for that Monday, the call returns 409. Chef cannot overwrite an approved week.
 
-`GET /api/bot/plans` lists weeks. `GET /api/bot/plans?week=2026-12-14` and `GET /api/bot/plans/:id` return the plan, its days, slots, suggestions, Edward's list, and the shopping list.
+`GET /api/bot/plans` lists weeks. `GET /api/bot/plans?week=2026-12-14` and `GET /api/bot/plans/:id` return the plan, its days, slots, suggestions, Edward's list, and the shopping list. Each slot includes `audience` (`everyone` or `selected`) and `people` (`[{ "id", "name" }]`). A slot from before this change has `audience: "everyone"` and an empty `people` list.
 
 ### Ratings and suggestions
 

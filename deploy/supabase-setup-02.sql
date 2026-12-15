@@ -8,7 +8,7 @@ insert into meal_slots (
   null, 604, 38, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -28,7 +28,7 @@ insert into meal_slots (
   'Microwave the potato 8–10 minutes. Thursday''s prep note describes a tuna wrap in foil.', 597, 45, 10,
   true, true,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -48,7 +48,7 @@ insert into meal_slots (
   'Edward: fish fingers with the same crumb, chips, a few green beans.', 858, 61, null,
   false, false,
   6, 'Photo: BBC Good Food, crispy fish and chips (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -83,7 +83,7 @@ insert into meal_slots (
   null, 623, 32, null,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -103,7 +103,7 @@ insert into meal_slots (
   null, 634, 60, 10,
   false, false,
   null, null
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,
@@ -123,7 +123,7 @@ insert into meal_slots (
   'Edward: plain hash, a few carrots.', 842, 59, null,
   false, false,
   7, 'Photo: BBC Good Food, corned beef hash (not James''s own).'
-) on conflict (plan_id, day_index, meal) do update set
+) on conflict (id) do update set
   recipe_id = excluded.recipe_id,
   title = excluded.title,
   notes = excluded.notes,

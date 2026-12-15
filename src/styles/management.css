@@ -28,6 +28,20 @@
 .role-guide { display: grid; gap: var(--space-3); font-size: var(--text-sm); }
 .role-guide dt { font-weight: 600; color: var(--brand); }
 .role-guide dd { margin-top: var(--space-1); }
+.goals { margin-top: var(--section-gap); }
+.goals > h2 { font-size: var(--text-section); }
+.goals > .hint { max-width: 68ch; margin-top: var(--space-2); }
+.goal-card { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); min-width: 0; }
+.goal-heading { margin-bottom: var(--space-4); }
+.goal-heading h3 { font-size: var(--text-subhead); }
+.goal-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  margin-bottom: var(--space-4);
+  min-width: 0;
+}
+.goal-grid .field { min-width: 0; }
 .queue-section + .queue-section { margin-top: var(--section-gap); }
 .queue-section > h2 {
   display: flex;

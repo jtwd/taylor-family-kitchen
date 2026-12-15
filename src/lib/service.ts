@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 import { Actor, assertCan, HttpError } from "@/lib/access";
 import { fetchPublic } from "@/lib/fetch-url";
 import { buildGrocery } from "@/lib/grocery";
+import { asBound, recommendedFor, sameGoal, type NutritionGoal } from "@/lib/goals";
+import { matchPeople } from "@/lib/meals";
 import { estimateNutrition, fillNutritionGaps } from "@/lib/nutrition";
 import { slugify } from "@/lib/parse-library";
 import {
@@ -27,8 +29,10 @@ import {
   edwardTweaks,
   groceryChecks,
   mealPlans,
+  mealSlotPeople,
   mealSlots,
   media,
+  nutritionGoals,
   planDays,
   planSuggestions,
   ratings,
@@ -532,7 +536,60 @@ export async function listAllowlist() {
 }
 
 export async function listFamily() {
-  return db.select({ id: user.id, name: user.name, role: user.role }).from(user).orderBy(user.name);
+  const rows = await db.select({ id: user.id, name: user.name, role: user.role }).from(user);
+  const order = { owner: 0, adult: 1, child: 2 };
+  return rows.sort((a, b) => (order[a.role as Role] ?? 9) - (order[b.role as Role] ?? 9) || a.name.localeCompare(b.name, "en-GB"));
+}
+
+export async function listNutritionGoals() {
+  const rows = await db.select().from(nutritionGoals);
+  return rows.map((row) => ({ userId: row.userId, ...goalFromRow(row) }));
+}
+
+export async function saveNutritionGoals(actor: Actor, input: {
+  userId: string;
+  kcal: number | null;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  fibreG: number | null;
+  sugarsG: number | null;
+  saltG: number | null;
+}) {
+  assertCan(actor, "manageGoals");
+  const people = await db.select().from(user).where(eq(user.id, input.userId)).limit(1);
+  const person = people[0];
+  if (!person) throw new HttpError(404, "That person isn't in the family.");
+  const current = await db.select().from(nutritionGoals).where(eq(nutritionGoals.userId, person.id)).limit(1);
+  const recommended = recommendedFor(person.name);
+  const base = current[0] ? goalFromRow(current[0]) : recommended;
+  const next: NutritionGoal = {
+    kcal: cleanGoal(input.kcal),
+    kcalBound: base?.kcalBound ?? "target",
+    proteinG: cleanGoal(input.proteinG),
+    proteinBound: base?.proteinBound ?? "min",
+    carbsG: cleanGoal(input.carbsG),
+    carbsBound: base?.carbsBound ?? "min",
+    fatG: cleanGoal(input.fatG),
+    fatBound: base?.fatBound ?? "max",
+    fibreG: cleanGoal(input.fibreG),
+    fibreBound: base?.fibreBound ?? "min",
+    sugarsG: cleanGoal(input.sugarsG),
+    sugarsBound: base?.sugarsBound ?? "max",
+    sugarsLabel: base?.sugarsLabel ?? "Sugars",
+    saltG: cleanGoal(input.saltG),
+    saltBound: base?.saltBound ?? "max",
+    sourceNote: recommended && sameGoal(nextNumbers(input), recommended)
+      ? recommended.sourceNote
+      : "Edited by the owner.",
+  };
+  await db
+    .insert(nutritionGoals)
+    .values({ userId: person.id, ...next, updatedAt: new Date() })
+    .onConflictDoUpdate({
+      target: nutritionGoals.userId,
+      set: { ...next, updatedAt: new Date() },
+    });
 }
 
 /** Only the menu needs a display fallback for Chef slots that link to a recipe by ID. */
@@ -654,11 +711,31 @@ async function loadPlan(id: number, today: string) {
     .select({
       slot: mealSlots,
       slug: recipes.slug,
+      nutrition: recipes.nutrition,
     })
     .from(mealSlots)
     .leftJoin(recipes, eq(recipes.id, mealSlots.recipeId))
     .where(eq(mealSlots.planId, id))
     .orderBy(mealSlots.dayIndex, mealSlots.meal);
+  const assigned = await db
+    .select({ slotId: mealSlotPeople.slotId, userId: user.id, name: user.name })
+    .from(mealSlotPeople)
+    .innerJoin(user, eq(user.id, mealSlotPeople.userId))
+    .innerJoin(mealSlots, eq(mealSlots.id, mealSlotPeople.slotId))
+    .where(eq(mealSlots.planId, id))
+    .orderBy(user.name);
+  const peopleBySlot = new Map<number, { id: string; name: string }[]>();
+  for (const row of assigned) {
+    const list = peopleBySlot.get(row.slotId) ?? [];
+    list.push({ id: row.userId, name: row.name });
+    peopleBySlot.set(row.slotId, list);
+  }
+  const present = (row: (typeof slots)[number]) => ({
+    ...row.slot,
+    recipeSlug: row.slug,
+    recipeNutrition: row.nutrition,
+    people: peopleBySlot.get(row.slot.id) ?? [],
+  });
   const suggestions = await listSuggestions(id);
   const tweaks = await db.select().from(edwardTweaks).where(eq(edwardTweaks.planId, id)).orderBy(edwardTweaks.position);
   const recipeIds = [...new Set(slots.map((row) => row.slot.recipeId).filter((value): value is number => value != null))];
@@ -688,13 +765,9 @@ async function loadPlan(id: number, today: string) {
     relation: weekRelation(plan.weekStart, today),
     days: days.map((day) => ({
       ...day,
-      slots: slots
-        .filter((row) => row.slot.dayIndex === day.dayIndex)
-        .map((row) => ({ ...row.slot, recipeSlug: row.slug })),
+      slots: slots.filter((row) => row.slot.dayIndex === day.dayIndex).map(present),
     })),
-    looseSlots: slots
-      .filter((row) => !days.some((day) => day.dayIndex === row.slot.dayIndex))
-      .map((row) => ({ ...row.slot, recipeSlug: row.slug })),
+    looseSlots: slots.filter((row) => !days.some((day) => day.dayIndex === row.slot.dayIndex)).map(present),
     suggestions,
     tweaks,
     grocery: grocery.map((line) => ({ ...line, checked: checked.get(line.key) ?? false })),
@@ -719,24 +792,49 @@ async function writeDays(planId: number, days: DayInput[]) {
 }
 
 async function writeSlots(planId: number, slots: SlotInput[], edwardWeek: boolean) {
+  const family = await db.select({ id: user.id, name: user.name, email: user.email }).from(user);
+  const shared = new Set<string>();
+  const claimed = new Set<string>();
   for (const slot of slots) {
     if (!MEALS.includes(slot.meal)) throw new HttpError(400, "Meals are breakfast, lunch and dinner.");
+    if (!Number.isInteger(slot.dayIndex) || slot.dayIndex < 0 || slot.dayIndex > 6) {
+      throw new HttpError(400, "Days run from Monday (0) to Sunday (6).");
+    }
+    const who = matchPeople(family, slot.people);
+    const key = `${slot.dayIndex}:${slot.meal}`;
+    if (who.audience === "everyone") {
+      if (shared.has(key)) throw new HttpError(400, "There's already a shared meal in that slot.");
+      shared.add(key);
+    } else {
+      for (const id of who.userIds) {
+        const personKey = `${key}:${id}`;
+        if (claimed.has(personKey)) throw new HttpError(400, "A person can only have one plate for each meal.");
+        claimed.add(personKey);
+      }
+    }
     const weekday = slot.dayIndex >= 0 && slot.dayIndex <= 4;
-    await db.insert(mealSlots).values({
-      planId,
-      dayIndex: slot.dayIndex,
-      meal: slot.meal,
-      recipeId: slot.recipeId ?? null,
-      title: slot.title ?? null,
-      notes: slot.notes ?? null,
-      kcal: slot.kcal ?? null,
-      proteinG: slot.proteinG ?? null,
-      minutes: slot.minutes ?? null,
-      edwardAtSchool: slot.edwardAtSchool ?? (edwardWeek && weekday && slot.meal === "lunch"),
-      carlaPreppedNightBefore: slot.carlaPreppedNightBefore ?? false,
-      mediaId: slot.mediaId ?? null,
-      photoCredit: slot.photoCredit ?? null,
-    });
+    const inserted = await db
+      .insert(mealSlots)
+      .values({
+        planId,
+        dayIndex: slot.dayIndex,
+        meal: slot.meal,
+        recipeId: slot.recipeId ?? null,
+        title: slot.title ?? null,
+        notes: slot.notes ?? null,
+        kcal: slot.kcal ?? null,
+        proteinG: slot.proteinG ?? null,
+        minutes: slot.minutes ?? null,
+        edwardAtSchool: slot.edwardAtSchool ?? (who.audience === "everyone" && edwardWeek && weekday && slot.meal === "lunch"),
+        carlaPreppedNightBefore: slot.carlaPreppedNightBefore ?? false,
+        mediaId: slot.mediaId ?? null,
+        photoCredit: slot.photoCredit ?? null,
+        audience: who.audience,
+      })
+      .returning({ id: mealSlots.id });
+    if (who.userIds.length) {
+      await db.insert(mealSlotPeople).values(who.userIds.map((userId) => ({ slotId: inserted[0].id, userId })));
+    }
   }
 }
 
@@ -776,6 +874,64 @@ function empty(value: string | null | undefined) {
   return text ? text : null;
 }
 
+function goalFromRow(row: typeof nutritionGoals.$inferSelect): NutritionGoal {
+  return {
+    kcal: row.kcal,
+    kcalBound: asBound(row.kcalBound),
+    proteinG: row.proteinG,
+    proteinBound: asBound(row.proteinBound),
+    carbsG: row.carbsG,
+    carbsBound: asBound(row.carbsBound),
+    fatG: row.fatG,
+    fatBound: asBound(row.fatBound),
+    fibreG: row.fibreG,
+    fibreBound: asBound(row.fibreBound),
+    sugarsG: row.sugarsG,
+    sugarsBound: asBound(row.sugarsBound),
+    sugarsLabel: row.sugarsLabel,
+    saltG: row.saltG,
+    saltBound: asBound(row.saltBound),
+    sourceNote: row.sourceNote,
+  };
+}
+
+function nextNumbers(input: {
+  kcal: number | null;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  fibreG: number | null;
+  sugarsG: number | null;
+  saltG: number | null;
+}): NutritionGoal {
+  return {
+    kcal: cleanGoal(input.kcal),
+    proteinG: cleanGoal(input.proteinG),
+    carbsG: cleanGoal(input.carbsG),
+    fatG: cleanGoal(input.fatG),
+    fibreG: cleanGoal(input.fibreG),
+    sugarsG: cleanGoal(input.sugarsG),
+    saltG: cleanGoal(input.saltG),
+    kcalBound: "target",
+    proteinBound: "min",
+    carbsBound: "min",
+    fatBound: "max",
+    fibreBound: "min",
+    sugarsBound: "max",
+    sugarsLabel: "Sugars",
+    saltBound: "max",
+    sourceNote: "",
+  };
+}
+
+function cleanGoal(value: number | null): number | null {
+  if (value == null) return null;
+  if (!Number.isFinite(value) || value < 0 || value > 20000) {
+    throw new HttpError(400, "Enter a nutrition goal as a number from 0 to 20,000.");
+  }
+  return Math.round(value * 10) / 10;
+}
+
 function intOrNull(value: number | null | undefined) {
   if (value == null || Number.isNaN(value)) return null;
   return Math.round(value);
@@ -810,6 +966,8 @@ type SlotInput = {
   carlaPreppedNightBefore?: boolean;
   mediaId?: number | null;
   photoCredit?: string | null;
+  /** Names, emails or user ids. Omit for a meal the whole household shares. */
+  people?: string[] | null;
 };
 
 type DayInput = {

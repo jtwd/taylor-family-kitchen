@@ -38,6 +38,37 @@ checkInBrowser(async kitchen => {
   await capture("menu-tablet", 768);
   await capture("menu-laptop", 1280, "dark", 720);
 
+  async function capturePlan(name: string) {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.mouse.move(0, 0);
+    const size = await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await document.fonts.ready;
+      return document.documentElement.scrollWidth;
+    });
+    assert.equal(size, 1440, `${name} overflows its viewport`);
+    await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true, animations: "disabled", caret: "hide" });
+    console.log(`${name} — full page at 1440px`);
+  }
+
+  async function switchAccount(account: string) {
+    await page.locator(".account summary").click();
+    await button(page, "Sign out").click();
+    await page.waitForURL("**/sign-in");
+    await signIn(page, account);
+    await openPage(page, week);
+  }
+
+  await capturePlan("plan-james");
+  await openPage(page, `${week}?who=everyone`);
+  await capturePlan("plan-everyone");
+  await switchAccount("carla");
+  await capturePlan("plan-carla");
+  await switchAccount("edward");
+  await capturePlan("plan-edward");
+  await switchAccount("james");
+
   await openPage(page, week + "?view=shopping");
   for (const input of (await page.locator(".shop-item input").all()).slice(0, 2)) {
     await Promise.all([

@@ -21,5 +21,5 @@ export default async function WeekPage({ params, searchParams }: Props) {
   const { week } = await params;
   if (!validWeek(week)) notFound();
   const plan = await getPlanByWeek(week);
-  return <MenuPage plan={plan} role={actor.role} week={week} query={await searchParams} />;
+  return <MenuPage plan={plan} viewer={actor} week={week} query={await searchParams} />;
 }

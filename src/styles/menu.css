@@ -1,4 +1,64 @@
 .week-heading { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; }
+.who-switch, .who-note { flex: 1 0 100%; }
+.who-note { margin: 0; color: var(--muted); font-weight: 550; }
+.who-switch { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.who-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 550;
+  text-decoration: none;
+}
+.who-switch a[aria-current] {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--selected);
+  font-weight: 600;
+}
+.for-person { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.for-person strong { color: var(--accent); font-weight: 600; }
+.dinner-stack .for-person { margin-top: var(--space-2); }
+.nutrition-panel { margin-top: var(--space-6); }
+.nutrition-intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-4); max-width: 70rem; }
+.nutrition-intro h2 { flex: 1 0 100%; }
+.nutrition-intro .hint { max-width: 62ch; }
+.nutrition-grid { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.nutrition-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.nutrition-card h3 { font-size: var(--text-subhead); }
+.nutrition-source { margin-top: var(--space-3); }
+.nutrients { list-style: none; padding: 0; }
+.nutrient { padding-block: var(--space-2); }
+.nutrient + .nutrient { border-top: 1px solid var(--divider); }
+.nutrient-top { display: flex; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.nutrient-top span:first-child { font-weight: 600; }
+.nutrient-top span:last-child { font-weight: 550; }
+.meter {
+  height: 0.55rem;
+  margin-top: var(--space-2);
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.meter.short > span { background: var(--accent); }
+.meter.partial > span { background: var(--muted); }
+.meter.over > span { background: var(--danger); }
+.meter.missing > span { width: 0; }
+.nutrition-status { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.nutrition-status.short { color: var(--accent); font-weight: 600; }
+.nutrition-status.over { color: var(--danger); font-weight: 600; }
+.nutrition-status.ok { color: var(--brand); font-weight: 600; }
 .week-status { display: flex; align-items: center; gap: var(--space-2) var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); }
 .week-status > span + span {
   display: inline-flex;
@@ -277,4 +337,6 @@ a.featured-meal:hover .meal-dinner p { text-decoration: underline; text-underlin
 @media (forced-colors: active) {
   .day#today { outline: 2px solid Highlight; }
   .shopping progress { appearance: auto; }
+  .who-switch a, .nutrition-card, .meter { border: 1px solid CanvasText; }
+  .meter > span { background: Highlight; }
 }

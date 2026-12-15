@@ -15,12 +15,20 @@ function MealName({ slot }: { slot: Slot }) {
     : <>{title}</>;
 }
 
-function MealEntry({ meal, slot }: { meal: Meal; slot?: Slot }) {
+function OtherPlate({ slot }: { slot: Slot }) {
+  const who = slot.people?.map((person) => person.name).join(" and ");
+  return <p className="for-person"><strong>{who || "Separate plate"}</strong> · <MealName slot={slot} /></p>;
+}
+
+function MealEntry({ meal, slots }: { meal: Meal; slots: Slot[] }) {
+  const plates = slots.filter((slot) => slot.meal === meal);
+  const [slot, ...others] = plates;
   const Icon = mealIcons[meal];
   return (
     <div className={`meal meal-${meal}`}>
       <h3 className="eyebrow"><Icon aria-hidden="true" size={16} />{MEAL_LABEL[meal]}</h3>
       {slot ? <p><MealName slot={slot} /></p> : <p className="muted">Not planned</p>}
+      {others.map((other) => <OtherPlate key={other.id} slot={other} />)}
     </div>
   );
 }
@@ -67,6 +75,7 @@ export function DailyMenu({ day }: { day: MenuDay }) {
   const today = date === londonToday();
   const number = Number(date.slice(-2));
   const title = `${weekday(date)} ${number}`;
+  const dinner = slots.filter((slot) => slot.meal === "dinner");
   return (
     <article className="day" id={today ? "today" : undefined} tabIndex={-1} aria-label={title}>
       <h2>
@@ -78,9 +87,12 @@ export function DailyMenu({ day }: { day: MenuDay }) {
       </h2>
       {slots.length ? (
         <>
-          <Dinner slot={slots.find(slot => slot.meal === "dinner")} today={today} />
-          <MealEntry meal="breakfast" slot={slots.find(slot => slot.meal === "breakfast")} />
-          <MealEntry meal="lunch" slot={slots.find(slot => slot.meal === "lunch")} />
+          <div className="dinner-stack">
+            <Dinner slot={dinner[0]} today={today} />
+            {dinner.slice(1).map((slot) => <OtherPlate key={slot.id} slot={slot} />)}
+          </div>
+          <MealEntry meal="breakfast" slots={slots} />
+          <MealEntry meal="lunch" slots={slots} />
         </>
       ) : (
         <div className="open-day">
@@ -99,6 +111,12 @@ export function DailyMenu({ day }: { day: MenuDay }) {
   );
 }
 
+function plateName(slot: Slot, plates: Slot[]) {
+  if (plates.length < 2) return "";
+  if (slot.audience === "selected" && slot.people?.length) return slot.people.map((person) => person.name).join(" and ");
+  return "Everyone";
+}
+
 function DayDetails({ day }: { day: MenuDay }) {
   const { notes } = day;
   const nutrients = dayNutrients(notes);
@@ -107,24 +125,26 @@ function DayDetails({ day }: { day: MenuDay }) {
       {notes?.training && <p className="muted">Training · {notes.training}</p>}
       {notes?.prepNote && <div className="notice"><ChefHat aria-hidden="true" /><p><strong>Prep notes</strong><br />{notes.prepNote}</p></div>}
       {MEALS.map(meal => {
-        const slot = day.slots.find(item => item.meal === meal);
-        if (!slot) return null;
-        const meta = [
-          slot.minutes != null && `${slot.minutes} min`,
-          slot.kcal != null && `${slot.kcal.toLocaleString("en-GB")} kcal`,
-          slot.proteinG != null && `${slot.proteinG} g protein`,
-        ].filter(Boolean);
-        return (
-          <section key={slot.id}>
-            <h3 className="eyebrow">{MEAL_LABEL[meal]}</h3>
-            <p><MealName slot={slot} /></p>
-            {meta.length > 0 && <p className="hint">{meta.join(" · ")}</p>}
-            {slot.notes && <p className="prose">{slot.notes}</p>}
-            {slot.edwardAtSchool && <p>Edward eats at school.</p>}
-            {slot.carlaPreppedNightBefore && <p>Carla’s lunch is prepped the night before.</p>}
-            {slot.photoCredit && <p className="credit">{slot.photoCredit}</p>}
-          </section>
-        );
+        const plates = day.slots.filter(item => item.meal === meal);
+        return plates.map(slot => {
+          const who = plateName(slot, plates);
+          const meta = [
+            slot.minutes != null && `${slot.minutes} min`,
+            slot.kcal != null && `${slot.kcal.toLocaleString("en-GB")} kcal`,
+            slot.proteinG != null && `${slot.proteinG} g protein`,
+          ].filter(Boolean);
+          return (
+            <section key={slot.id}>
+              <h3 className="eyebrow">{MEAL_LABEL[meal]}{who ? ` · ${who}` : ""}</h3>
+              <p><MealName slot={slot} /></p>
+              {meta.length > 0 && <p className="hint">{meta.join(" · ")}</p>}
+              {slot.notes && <p className="prose">{slot.notes}</p>}
+              {slot.edwardAtSchool && <p>Edward eats at school.</p>}
+              {slot.carlaPreppedNightBefore && <p>Carla’s lunch is prepped the night before.</p>}
+              {slot.photoCredit && <p className="credit">{slot.photoCredit}</p>}
+            </section>
+          );
+        });
       })}
       {nutrients.some(([, value]) => value != null) && (
         <section className="divided">

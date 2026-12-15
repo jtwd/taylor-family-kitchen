@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { ActionGroup } from "@/components/action-group";
 import { MemberForm, RemoveMember, RoleGuide } from "@/components/family";
+import { GoalsEditor, type GoalEditor } from "@/components/goals-form";
 import { PageHeading } from "@/components/ui";
 import { can } from "@/lib/access";
-import { listAllowlist, pageActor } from "@/lib/service";
+import { blankGoal, recommendedFor } from "@/lib/goals";
+import { listAllowlist, listFamily, listNutritionGoals, pageActor } from "@/lib/service";
 
 export const metadata = { title: "Family access" };
 
@@ -11,6 +13,13 @@ export default async function FamilyPage() {
   const actor = await pageActor();
   if (!can(actor.role, "manageAllowlist")) redirect("/");
   const people = await listAllowlist();
+  const members = await listFamily();
+  const stored = await listNutritionGoals();
+  const editors: GoalEditor[] = members.map((member) => {
+    const saved = stored.find((goal) => goal.userId === member.id);
+    const goal = saved ?? recommendedFor(member.name) ?? blankGoal();
+    return { ...goal, userId: member.id, name: member.name, unsaved: !saved };
+  });
   return (
     <div className="management">
       <PageHeading title={<>Family <em>access</em></>}
@@ -44,6 +53,11 @@ export default async function FamilyPage() {
           <RoleGuide />
         </aside>
       </div>
+      <section className="goals" id="goals" aria-labelledby="goals-title">
+        <h2 id="goals-title">Daily nutrition goals</h2>
+        <p className="hint">These are the daily figures each person’s meals are compared with. Saving changes the numbers. At least, up to and about stay as they were recommended.</p>
+        <GoalsEditor people={editors} />
+      </section>
     </div>
   );
 }

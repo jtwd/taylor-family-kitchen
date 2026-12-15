@@ -155,8 +155,26 @@ function readSlots(value: unknown): SlotInput[] {
       edwardAtSchool: typeof record.edwardAtSchool === "boolean" ? record.edwardAtSchool : undefined,
       carlaPreppedNightBefore:
         typeof record.carlaPreppedNightBefore === "boolean" ? record.carlaPreppedNightBefore : undefined,
+      people: readPeople(record.for ?? record.people),
     };
   });
+}
+
+function readPeople(value: unknown): string[] | null {
+  if (value == null) return null;
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text || /^(everyone|all|household)$/i.test(text)) return null;
+    return [text];
+  }
+  if (!Array.isArray(value)) throw new HttpError(400, "Name who a meal is for, or leave it for everyone.");
+  const names = value.map((item) => {
+    if (typeof item !== "string" && typeof item !== "number") {
+      throw new HttpError(400, "Name who a meal is for, or leave it for everyone.");
+    }
+    return String(item).trim();
+  }).filter(Boolean);
+  return names.length ? names : null;
 }
 
 function readDays(value: unknown): DayInput[] {

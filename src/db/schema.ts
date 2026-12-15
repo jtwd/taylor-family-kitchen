@@ -1,9 +1,10 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
   customType,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -268,13 +269,55 @@ export const mealSlots = pgTable(
       onDelete: "set null",
     }),
     photoCredit: text("photo_credit"),
+    audience: text("audience").notNull().default("everyone"),
   },
   (table) => [
-    uniqueIndex("meal_slots_plan_day_meal_idx").on(table.planId, table.dayIndex, table.meal),
+    uniqueIndex("meal_slots_shared_meal_idx")
+      .on(table.planId, table.dayIndex, table.meal)
+      .where(sql`audience = 'everyone'`),
     index("meal_slots_recipe_id_idx").on(table.recipeId),
     index("meal_slots_media_id_idx").on(table.mediaId),
   ],
 );
+
+export const mealSlotPeople = pgTable(
+  "meal_slot_people",
+  {
+    slotId: bigint("slot_id", { mode: "number" })
+      .notNull()
+      .references(() => mealSlots.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.slotId, table.userId] }),
+    index("meal_slot_people_user_id_idx").on(table.userId),
+  ],
+);
+
+export const nutritionGoals = pgTable("nutrition_goals", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  kcal: doublePrecision("kcal"),
+  kcalBound: text("kcal_bound").notNull().default("target"),
+  proteinG: doublePrecision("protein_g"),
+  proteinBound: text("protein_bound").notNull().default("min"),
+  carbsG: doublePrecision("carbs_g"),
+  carbsBound: text("carbs_bound").notNull().default("min"),
+  fatG: doublePrecision("fat_g"),
+  fatBound: text("fat_bound").notNull().default("max"),
+  fibreG: doublePrecision("fibre_g"),
+  fibreBound: text("fibre_bound").notNull().default("min"),
+  sugarsG: doublePrecision("sugars_g"),
+  sugarsBound: text("sugars_bound").notNull().default("max"),
+  sugarsLabel: text("sugars_label").notNull().default("Sugars"),
+  saltG: doublePrecision("salt_g"),
+  saltBound: text("salt_bound").notNull().default("max"),
+  sourceNote: text("source_note").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 
 export const planSuggestions = pgTable(
   "plan_suggestions",
@@ -352,6 +395,8 @@ export const schema = {
   mealPlans,
   planDays,
   mealSlots,
+  mealSlotPeople,
+  nutritionGoals,
   planSuggestions,
   edwardTweaks,
   groceryChecks,

@@ -4,8 +4,10 @@ import {
   Ellipsis, MessagesSquare, ShoppingBasket, Sprout, UsersRound, Utensils,
 } from "lucide-react";
 import { can } from "@/lib/access";
-import { menuDays, weekRange, type Plan } from "@/lib/menu";
-import { menuRecipeIndex } from "@/lib/service";
+import { dayNutrition, type NutritionGoal } from "@/lib/goals";
+import { slotsForHousehold, slotsForPerson } from "@/lib/meals";
+import { menuDays, weekRange, type MenuDay, type Plan, type Slot } from "@/lib/menu";
+import { listFamily, listNutritionGoals, menuRecipeIndex } from "@/lib/service";
 import { PLAN_LABEL, type PlanStatus, type Role } from "@/lib/types";
 import { addDays, formatDay, londonToday, mondayOnOrBefore } from "@/lib/weeks";
 import { Dialog } from "./dialog";
@@ -14,14 +16,26 @@ import { DailyMenu } from "./menu/day";
 import { NewWeekForm, PlanAction, SuggestionForm, Suggestions } from "./menu/changes";
 import { Shopping } from "./menu/shopping";
 import { FamilyNotes } from "./menu/family-notes";
+import { DayNutrition, type NutritionCard } from "./nutrition-chart";
 
-export type MenuQuery = { view?: string };
-type Props = { plan: Plan | null; role: Role; week: string; query: MenuQuery };
+export type MenuQuery = { view?: string; who?: string };
+type Viewer = { id: string; name: string; role: Role };
+type Props = { plan: Plan | null; viewer: Viewer; week: string; query: MenuQuery };
+type Member = { id: string; name: string; role: string };
+type StoredGoal = NutritionGoal & { userId: string };
 
-function WeekNavigation({ week, view, hasPlan }: { week: string; view: string; hasPlan: boolean }) {
+function querySuffix(view: string, who: string | null) {
+  const params = new URLSearchParams();
+  if (view !== "meals") params.set("view", view);
+  if (who) params.set("who", who);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+function WeekNavigation({ week, view, who, hasPlan }: { week: string; view: string; who: string | null; hasPlan: boolean }) {
   const current = mondayOnOrBefore(londonToday());
   const anchor = current === week && view === "meals" && hasPlan;
-  const suffix = view !== "meals" ? `?view=${view}` : "";
+  const suffix = querySuffix(view, who);
   return (
     <nav className="week-nav" aria-label="Choose a week">
       <div className="week-picker">
@@ -33,7 +47,7 @@ function WeekNavigation({ week, view, hasPlan }: { week: string; view: string; h
           <ChevronRight aria-hidden="true" />
         </Link>
       </div>
-      <Link className="text-link today-link" href={anchor ? "#today" : `/week/${current}#today`}>
+      <Link className="text-link today-link" href={anchor ? "#today" : `/week/${current}${suffix}#today`}>
         <CalendarDays aria-hidden="true" />Today
       </Link>
     </nav>
@@ -74,7 +88,7 @@ async function menuWithRecipes(plan: Plan, role: Role) {
       if (!slot.recipeId) return slot;
       const recipe = recipes.get(slot.recipeId);
       // A child's menu must not point to an inaccessible proposal.
-      if (!recipe) return { ...slot, recipeId: null };
+      if (!recipe) return { ...slot, recipeId: null, recipeNutrition: null };
       const usePhoto = slot.meal === "dinner" && !slot.mediaId;
       return {
         ...slot,
@@ -93,7 +107,22 @@ function heading(week: string, monday: string) {
   return week > monday ? "Upcoming" : "Past";
 }
 
-export async function MenuPage({ plan, role, week, query }: Props) {
+function focusOf(viewer: Viewer, family: Member[], who: string | undefined) {
+  if (viewer.role === "owner" && who === "everyone") return "everyone";
+  if (viewer.role === "owner" && who && family.some((person) => person.id === who)) return who;
+  return viewer.id;
+}
+
+function personChart(slots: Slot[], person: Member, goal: StoredGoal | null): NutritionCard {
+  return {
+    name: person.name,
+    source: goal?.sourceNote ?? "",
+    rows: dayNutrition(slotsForPerson(slots, person.id), goal),
+  };
+}
+
+export async function MenuPage({ plan, viewer, week, query }: Props) {
+  const role = viewer.role;
   const monday = mondayOnOrBefore(londonToday());
   const canCreate = can(role, "createPlan");
   const canSuggest = can(role, "suggestPlan") && plan?.status !== "approved";
@@ -101,7 +130,20 @@ export async function MenuPage({ plan, role, week, query }: Props) {
   const changes = canSuggest || Boolean(plan?.suggestions.length);
   const available = sections.filter(section => section.view !== "changes" || changes);
   const view = available.find(section => section.view === query.view)?.view ?? "meals";
-  const days = plan && (view === "meals" || view === "changes" ? await menuWithRecipes(plan, role) : []);
+  const family = plan ? await listFamily() : [];
+  const goals = plan ? await listNutritionGoals() : [];
+  const focusId = focusOf(viewer, family, query.who);
+  const whoParam = role === "owner" && focusId !== viewer.id ? focusId : null;
+  const members = family.length ? family : [{ id: viewer.id, name: viewer.name, role }];
+  const chartPeople = focusId === "everyone" ? members : members.filter((person) => person.id === focusId);
+  const goalFor = (id: string) => goals.find((goal) => goal.userId === id) ?? null;
+  const allDays = plan && (view === "meals" || view === "changes") ? await menuWithRecipes(plan, role) : [];
+  const days = allDays.map((day) => ({
+    ...day,
+    slots: focusId === "everyone" ? slotsForHousehold(day.slots) : slotsForPerson(day.slots, focusId),
+  }));
+  const panelDay = days.find((day) => day.date === londonToday()) ?? days[0];
+  const chartsFor = (day: MenuDay) => chartPeople.map((person) => personChart(day.slots, person, goalFor(person.id)));
   return (
     <>
       <header className="week-heading">
@@ -114,7 +156,21 @@ export async function MenuPage({ plan, role, week, query }: Props) {
             </div>
           )}
         </div>
-        <WeekNavigation week={week} view={view} hasPlan={!!plan} />
+        <WeekNavigation week={week} view={view} who={whoParam} hasPlan={!!plan} />
+        {plan && role === "owner" && (
+          <nav className="who-switch" aria-label="Whose plan">
+            {members.map((person) => (
+              <Link key={person.id} href={`${weekUrl}${querySuffix(view, person.id === viewer.id ? null : person.id)}`}
+                aria-current={focusId === person.id ? "true" : undefined} scroll={false}>
+                {person.name}{person.id === viewer.id ? " (you)" : ""}
+              </Link>
+            ))}
+            <Link href={`${weekUrl}${querySuffix(view, "everyone")}`} aria-current={focusId === "everyone" ? "true" : undefined} scroll={false}>
+              Everyone
+            </Link>
+          </nav>
+        )}
+        {plan && role !== "owner" && <p className="who-note">{viewer.name}’s meals</p>}
       </header>
 
       {!plan || !days ? (
@@ -129,7 +185,7 @@ export async function MenuPage({ plan, role, week, query }: Props) {
           <div className="week-tools">
             <nav className="menu-tabs" aria-label="On this plan">
               {available.map(({ view: key, label, icon: Icon }) => (
-                <Link href={key === "meals" ? weekUrl : `${weekUrl}?view=${key}`} key={key}
+                <Link href={`${weekUrl}${querySuffix(key, whoParam)}`} key={key}
                   aria-current={view === key ? "page" : undefined} scroll={false}>
                   <Icon aria-hidden="true" />{label}
                   {key === "changes" && plan.pendingSuggestions > 0 && ` (${plan.pendingSuggestions})`}
@@ -158,12 +214,15 @@ export async function MenuPage({ plan, role, week, query }: Props) {
           {plan.status !== "approved" && canCreate && (
             <div className="approval-line">
               {plan.pendingSuggestions > 0 ? (
-                <Link href={`${weekUrl}?view=changes`}>Review pending changes before approval</Link>
+                <Link href={`${weekUrl}${querySuffix("changes", whoParam)}`}>Review pending changes before approval</Link>
               ) : can(role, "approvePlan") ? <PlanAction id={plan.id} /> : <p>Waiting for James to approve this week.</p>}
-              {canSuggest && view !== "changes" && <Link className="text-link" href={`${weekUrl}?view=changes`}>
+              {canSuggest && view !== "changes" && <Link className="text-link" href={`${weekUrl}${querySuffix("changes", whoParam)}`}>
                 <MessagesSquare aria-hidden="true" />Suggest a change
               </Link>}
             </div>
+          )}
+          {view === "meals" && panelDay && (
+            <DayNutrition date={panelDay.date} charts={chartsFor(panelDay)} edit={role === "owner"} />
           )}
           {view === "shopping" ? (
             <Shopping key={plan.id} planId={plan.id} lines={plan.grocery} canTick={can(role, "tickGrocery")} note={plan.shopNote} />
@@ -172,12 +231,13 @@ export async function MenuPage({ plan, role, week, query }: Props) {
           ) : view === "changes" && changes ? (
             <section className="menu-section narrow">
               <h2>Suggested changes</h2>
-              {canSuggest && <SuggestionForm planId={plan.id} key={plan.id} slots={days.flatMap(day => day.slots.map(slot => ({
-                id: slot.id, label: `${formatDay(day.date)} · ${slot.meal}`,
+              {canSuggest && <SuggestionForm planId={plan.id} key={plan.id} slots={allDays.flatMap(day => day.slots.map(slot => ({
+                id: slot.id,
+                label: `${formatDay(day.date)} · ${slot.meal}${slot.audience === "selected" && slot.people.length ? ` · ${slot.people.map(person => person.name).join(", ")}` : ""}`,
               })))} />}
               <Suggestions items={plan.suggestions.map(item => ({
                 id: item.id, body: item.body, author: item.author, status: item.status,
-                meal: days.flatMap(day => day.slots).find(slot => slot.id === item.slotId)?.title,
+                meal: allDays.flatMap(day => day.slots).find(slot => slot.id === item.slotId)?.title,
               }))} canDecide={can(role, "resolveSuggestion")} />
             </section>
           ) : (

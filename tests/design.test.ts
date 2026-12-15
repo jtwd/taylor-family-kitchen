@@ -116,7 +116,7 @@ test("permission-driven controls follow family roles", () => {
     assert.equal(can(role, "rate"), true);
     for (const action of ["addRecipe", "editRecipe", "createPlan", "suggestPlan", "decideRecipe", "tickGrocery", "decideTweak"] as const)
       assert.equal(can(role, action), role !== "child");
-    for (const action of ["manageAllowlist", "approvePlan", "reopenPlan", "resolveSuggestion", "deleteRecipe"] as const)
+    for (const action of ["manageAllowlist", "approvePlan", "reopenPlan", "resolveSuggestion", "deleteRecipe", "manageGoals"] as const)
       assert.equal(can(role, action), role === "owner");
   }
 });
